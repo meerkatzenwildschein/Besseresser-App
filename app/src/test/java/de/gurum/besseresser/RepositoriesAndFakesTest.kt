@@ -38,6 +38,9 @@ import de.gurum.besseresser.data.ImagePreprocessor
 import de.gurum.besseresser.data.KeyVault
 import de.gurum.besseresser.data.PhotoCaptureManager
 import de.gurum.besseresser.data.DefaultPhotoCaptureManager
+import de.gurum.besseresser.data.DefaultHistoryRepository
+import de.gurum.besseresser.data.PhotoStorage
+import de.gurum.besseresser.data.AppDispatchers
 import de.gurum.besseresser.data.UiPrefsRepository
 import de.gurum.besseresser.data.LegacyJsonMigrator
 import de.gurum.besseresser.data.HistoryDao
@@ -294,10 +297,24 @@ class FakeHistoryRepository : HistoryRepository {
         // No-op for in-memory fake repository
     }
 
-    override suspend fun purgeOlderThanWeeks(weeks: Int): Int {
+    override suspend fun purgeOlderThanWeeks(weeks: Int, photosOnly: Boolean): Int {
         if (weeks <= 0) return 0
         val cutoffMillis = de.gurum.besseresser.model.retentionCutoffMillis(weeks)
         val cutoffWeekKey = weekKeyOf(cutoffMillis)
+        if (photosOnly) {
+            var count = 0
+            entriesFlow.update { list ->
+                list.map {
+                    if (it.dateMillis < cutoffMillis && it.photoFile.isNotBlank()) {
+                        count++
+                        it.copy(photoFile = "")
+                    } else {
+                        it
+                    }
+                }
+            }
+            return count
+        }
         val stale = entriesFlow.value.filter { it.dateMillis < cutoffMillis }
         val staleDayKeys = stale.map { dayKeyOf(it.dateMillis) }.toSet()
         entriesFlow.update { list -> list.filter { it.dateMillis >= cutoffMillis } }
@@ -840,6 +857,135 @@ class RepositoriesAndFakesTest {
     }
 
     @Test
+    fun testHistoryRepositoryPurgePhotosOnly() = runTest(testDispatcher) {
+        val repo = FakeHistoryRepository()
+        val today = java.time.LocalDate.now()
+        val thisWeek = today.atTime(12, 0).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+        val tenWeeksAgo = today.minusWeeks(10).atTime(12, 0).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+
+        val recent = repo.add(null, Evaluation(recognizedMeal = "Heute"), dateOverride = thisWeek)
+        val old = repo.add(null, Evaluation(recognizedMeal = "Vor 10 Wochen"), dateOverride = tenWeeksAgo)
+        // Set photoFile on both
+        repo.saveAll(listOf(recent.copy(photoFile = "recent.jpg"), old.copy(photoFile = "old.jpg")))
+
+        repo.saveDayFazit(DayFazit(dayKeyOf(thisWeek), TrafficLight.GREEN, "Heute ok", listOf(recent.id), 1L, "fp1"))
+        repo.saveDayFazit(DayFazit(dayKeyOf(tenWeeksAgo), TrafficLight.RED, "Alt schlecht", listOf(old.id), 1L, "fp2"))
+        repo.saveWeekFazit(DayFazit(weekKeyOf(thisWeek), TrafficLight.GREEN, "Woche ok", listOf(recent.id), 1L, "fp3"))
+        repo.saveWeekFazit(DayFazit(weekKeyOf(tenWeeksAgo), TrafficLight.RED, "Woche alt", listOf(old.id), 1L, "fp4"))
+
+        // photosOnly = true: nur Fotos älter als 8 Wochen löschen, Einträge und Fazits bleiben erhalten!
+        val purgedPhotos = repo.purgeOlderThanWeeks(8, photosOnly = true)
+        assertEquals(1, purgedPhotos)
+
+        // Beide Einträge existieren weiterhin im Verlauf!
+        val allEntries = repo.getAll()
+        assertEquals(2, allEntries.size)
+        val oldUpdated = allEntries.find { it.id == old.id }!!
+        val recentUpdated = allEntries.find { it.id == recent.id }!!
+
+        assertEquals("", oldUpdated.photoFile)
+        assertEquals("Vor 10 Wochen", oldUpdated.recognizedMeal)
+        assertEquals("recent.jpg", recentUpdated.photoFile)
+
+        // Tages- und Wochenfazits bleiben erhalten
+        assertNotNull(repo.loadDayFazit(dayKeyOf(thisWeek)))
+        assertNotNull(repo.loadDayFazit(dayKeyOf(tenWeeksAgo)))
+        assertNotNull(repo.loadWeekFazit(weekKeyOf(thisWeek)))
+        assertNotNull(repo.loadWeekFazit(weekKeyOf(tenWeeksAgo)))
+    }
+
+    @Test
+    fun testDefaultHistoryRepositoryPurgeOlderThanWeeksPhotosOnly() = runTest(testDispatcher) {
+        val appDispatchers = AppDispatchers(io = testDispatcher, main = testDispatcher)
+        val tempDir = java.nio.file.Files.createTempDirectory("retention_test").toFile()
+        try {
+            val photoStorage = PhotoStorage(baseDir = tempDir, dispatchers = appDispatchers)
+            val historyDao = FakeHistoryDao()
+            val dayFazitDao = FakeDayFazitDao()
+            val weekFazitDao = FakeWeekFazitDao()
+
+            val repo = DefaultHistoryRepository(
+                photoStorage = photoStorage,
+                historyDao = historyDao,
+                dayFazitDao = dayFazitDao,
+                weekFazitDao = weekFazitDao,
+                dispatchers = appDispatchers,
+                autoMigrateLegacyData = false
+            )
+
+            val today = java.time.LocalDate.now()
+            val thisWeek = today.atTime(12, 0).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+            val tenWeeksAgo = today.minusWeeks(10).atTime(12, 0).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+
+            // Dummy-Fotodateien anlegen
+            val fileRecent = java.io.File(tempDir, "recent.jpg").apply { writeText("img1") }
+            val fileOld = java.io.File(tempDir, "old.jpg").apply { writeText("img2") }
+
+            historyDao.insert(
+                de.gurum.besseresser.data.HistoryEntryEntity(
+                    id = 1L,
+                    dateMillis = thisWeek,
+                    photoFile = "recent.jpg",
+                    goalResults = emptyList(),
+                    summary = "Heute",
+                    note = "Note 1",
+                    recognizedMeal = "Salat",
+                    backdated = false,
+                    sortOrder = thisWeek
+                )
+            )
+            historyDao.insert(
+                de.gurum.besseresser.data.HistoryEntryEntity(
+                    id = 2L,
+                    dateMillis = tenWeeksAgo,
+                    photoFile = "old.jpg",
+                    goalResults = emptyList(),
+                    summary = "Vor 10 Wochen",
+                    note = "Note 2",
+                    recognizedMeal = "Pizza",
+                    backdated = false,
+                    sortOrder = tenWeeksAgo
+                )
+            )
+
+            dayFazitDao.insert(de.gurum.besseresser.data.DayFazitEntity(dayKeyOf(thisWeek), TrafficLight.GREEN, "Heute ok", listOf(1L), 1L, "fp1", null))
+            dayFazitDao.insert(de.gurum.besseresser.data.DayFazitEntity(dayKeyOf(tenWeeksAgo), TrafficLight.RED, "Alt schlecht", listOf(2L), 1L, "fp2", null))
+
+            val clearedCount = repo.purgeOlderThanWeeks(8, photosOnly = true)
+            assertEquals(1, clearedCount)
+
+            // Beide Einträge noch da
+            val entries = historyDao.getAll()
+            assertEquals(2, entries.size)
+            val eRecent = entries.find { it.id == 1L }!!
+            val eOld = entries.find { it.id == 2L }!!
+
+            assertEquals("recent.jpg", eRecent.photoFile)
+            assertTrue(fileRecent.exists())
+
+            assertEquals("", eOld.photoFile)
+            assertFalse(fileOld.exists())
+            assertEquals("Pizza", eOld.recognizedMeal)
+
+            // Fazits bleiben erhalten
+            assertNotNull(dayFazitDao.getByKey(dayKeyOf(thisWeek)))
+            assertNotNull(dayFazitDao.getByKey(dayKeyOf(tenWeeksAgo)))
+
+            // Nun photosOnly = false: alles älter als 8 Wochen wird komplett gelöscht
+            val fullPurgeCount = repo.purgeOlderThanWeeks(8, photosOnly = false)
+            assertEquals(1, fullPurgeCount)
+
+            val remainingEntries = historyDao.getAll()
+            assertEquals(1, remainingEntries.size)
+            assertEquals(1L, remainingEntries.first().id)
+            assertNotNull(dayFazitDao.getByKey(dayKeyOf(thisWeek)))
+            assertNull(dayFazitDao.getByKey(dayKeyOf(tenWeeksAgo)))
+        } finally {
+            tempDir.deleteRecursively()
+        }
+    }
+
+    @Test
     fun testHistoryViewModelMoveEntryWithinDay() = runTest(testDispatcher) {
         val histRepo = FakeHistoryRepository()
         val vm = HistoryViewModel(
@@ -1320,6 +1466,10 @@ class FakeHistoryDao : HistoryDao {
     override suspend fun updateRecognizedMeal(id: Long, recognizedMeal: String) {
         val index = items.indexOfFirst { it.id == id }
         if (index >= 0) items[index] = items[index].copy(recognizedMeal = recognizedMeal)
+    }
+    override suspend fun clearPhoto(id: Long) {
+        val index = items.indexOfFirst { it.id == id }
+        if (index >= 0) items[index] = items[index].copy(photoFile = "")
     }
     override suspend fun updateEvaluation(id: Long, goalResults: List<GoalResult>, summary: String) {
         val index = items.indexOfFirst { it.id == id }

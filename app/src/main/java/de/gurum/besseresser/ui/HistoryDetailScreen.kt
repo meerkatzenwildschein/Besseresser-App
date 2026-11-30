@@ -66,6 +66,7 @@ import de.gurum.besseresser.model.HistoryEntry
 import de.gurum.besseresser.data.PromptBuilder
 import de.gurum.besseresser.data.PromptBundle
 import de.gurum.besseresser.model.Settings
+import de.gurum.besseresser.model.sortedByGoals
 import org.koin.androidx.compose.koinViewModel
 import org.koin.core.parameter.parametersOf
 
@@ -534,7 +535,8 @@ private fun HistoryDetailGoalsSection(
         }
     }
     if (entry.goalResults.isNotEmpty()) {
-        entry.goalResults.forEach { GoalRow(it.goal, it) }
+        val sortedResults = entry.goalResults.sortedByGoals(settings.goals)
+        sortedResults.forEach { GoalRow(it.goal, it) }
     } else {
         settings.goals.forEach { goal -> GoalRow(goal.text, null) }
     }

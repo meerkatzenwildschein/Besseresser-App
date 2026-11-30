@@ -55,9 +55,12 @@ interface HistoryRepository {
     suspend fun saveAllWeekFazits(fazits: List<DayFazit>)
     suspend fun deleteWeekFazit(weekKey: String)
     suspend fun deleteWeekFazitForEntry(entry: HistoryEntry)
-    /** Löscht alle Einträge (inkl. Fotos) sowie Tages-/Wochenfazits, die älter als [weeks]
-     *  volle Wochen sind. 0/negativ = nichts löschen. Liefert die Anzahl gelöschter Einträge. */
-    suspend fun purgeOlderThanWeeks(weeks: Int): Int
+    /** Löscht Einträge älter als [weeks] volle Wochen.
+     *  Ist [photosOnly] true, werden nur die zugehörigen Foto-Dateien vom Speicher gelöscht
+     *  und photoFile auf leer gesetzt (Einträge und Fazits bleiben im Verlauf erhalten).
+     *  Ist [photosOnly] false, werden die Einträge inkl. Fotos sowie Tages-/Wochenfazits komplett gelöscht.
+     *  0/negativ = nichts löschen. Liefert die Anzahl bereinigter Einträge/Fotos. */
+    suspend fun purgeOlderThanWeeks(weeks: Int, photosOnly: Boolean = false): Int
     /** Löscht Foto-Dateien im Speicherverzeichnis, denen kein DB-Eintrag mehr entspricht.
      *  Schützt vor verwaisten Dateien nach Abstürzen oder fehlgeschlagenen Migrationen. */
     suspend fun purgeOrphanedPhotos(): Int
@@ -213,11 +216,22 @@ class DefaultHistoryRepository(
 
     /** Löscht alle Einträge (inkl. Fotos) sowie Tages-/Wochenfazits, die älter als [weeks]
      *  volle Wochen sind. 0/negativ = nichts löschen. Liefert die Anzahl gelöschter Einträge. */
-    override suspend fun purgeOlderThanWeeks(weeks: Int): Int {
+    override suspend fun purgeOlderThanWeeks(weeks: Int, photosOnly: Boolean): Int {
         if (weeks <= 0) return 0
         val cutoffMillis = retentionCutoffMillis(weeks)
         val cutoffWeekKey = weekKeyOf(cutoffMillis)
         val cutoffDayKey = dayKeyOf(cutoffMillis)
+
+        if (photosOnly) {
+            val staleWithPhoto = historyDao.getAll().map { it.toDomain() }
+                .filter { it.dateMillis < cutoffMillis && it.photoFile.isNotBlank() }
+            staleWithPhoto.forEach { entry ->
+                currentCoroutineContext().ensureActive()
+                photoStorage.deletePhoto(entry.photoFile)
+                historyDao.clearPhoto(entry.id)
+            }
+            return staleWithPhoto.size
+        }
 
         // 1. Einträge vor dem Stichtag inkl. Foto-Dateien löschen
         val stale = historyDao.getAll().map { it.toDomain() }

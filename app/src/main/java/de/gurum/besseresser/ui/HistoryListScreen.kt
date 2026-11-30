@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.sp
 import de.gurum.besseresser.R
 import de.gurum.besseresser.model.DayFazit
 import de.gurum.besseresser.model.HistoryEntry
+import de.gurum.besseresser.model.WeightedGoal
 import de.gurum.besseresser.model.dayFingerprint
 import java.io.File
 import java.time.LocalDate
@@ -44,6 +45,7 @@ import java.time.LocalTime
 fun HistoryListContent(
     entries: List<HistoryEntry>,
     uiItems: List<HistoryUiItem> = emptyList(),
+    configuredGoals: List<WeightedGoal> = emptyList(),
     pendingDeleteIds: Set<Long> = emptySet(),
     fazitMap: Map<String, DayFazit>,
     loadingFazits: List<String>,
@@ -158,6 +160,7 @@ fun HistoryListContent(
                                     entry = item.entry,
                                     onClick = { onPick(item.entry) },
                                     isLifted = isDragging,
+                                    configuredGoals = configuredGoals,
                                     onPhotoFile = onPhotoFile
                                 )
                             }

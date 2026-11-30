@@ -3,6 +3,7 @@ import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -497,6 +498,11 @@ fun GoalRow(goal: String, res: GoalResult?) {
     } else {
         BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
     }
+    val cleanTipp = res?.tipp?.trim()?.takeIf {
+        it.isNotBlank() && !it.equals("null", ignoreCase = true) && !it.equals("none", ignoreCase = true)
+    }
+    var tippExpanded by remember(cleanTipp) { mutableStateOf(false) }
+    val tippChevron by animateFloatAsState(if (tippExpanded) 180f else 0f, label = "tipp-chevron")
 
     Surface(
         shape = RoundedCornerShape(16.dp),
@@ -575,24 +581,57 @@ fun GoalRow(goal: String, res: GoalResult?) {
                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f)
                     )
                 }
-                if (res != null && !res.tipp.isNullOrBlank()) {
-                    Spacer(Modifier.height(6.dp))
+                if (res != null && cleanTipp != null) {
+                    Spacer(Modifier.height(8.dp))
                     Row(
-                        verticalAlignment = Alignment.Top,
-                        modifier = Modifier.fillMaxWidth()
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable { tippExpanded = !tippExpanded }
+                            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.55f))
+                            .padding(horizontal = 8.dp, vertical = 4.dp)
                     ) {
                         Text(
                             text = "💡",
-                            fontSize = 12.5.sp,
-                            modifier = Modifier.padding(end = 4.dp, top = 1.dp)
+                            fontSize = 12.sp,
+                            modifier = Modifier.padding(end = 4.dp)
                         )
                         Text(
-                            text = res.tipp,
-                            fontSize = 12.5.sp,
-                            lineHeight = 17.sp,
-                            fontStyle = FontStyle.Italic,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.9f)
+                            text = if (tippExpanded)
+                                stringResource(R.string.tipp_toggle_less)
+                            else
+                                stringResource(R.string.tipp_toggle_more),
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.primary
                         )
+                        Spacer(Modifier.width(2.dp))
+                        Icon(
+                            Icons.Filled.KeyboardArrowDown,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier
+                                .size(16.dp)
+                                .rotate(tippChevron)
+                        )
+                    }
+                    if (tippExpanded) {
+                        Spacer(Modifier.height(6.dp))
+                        Surface(
+                            onClick = { tippExpanded = false },
+                            shape = RoundedCornerShape(10.dp),
+                            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.65f),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                text = cleanTipp,
+                                fontSize = 12.5.sp,
+                                lineHeight = 17.sp,
+                                fontStyle = FontStyle.Italic,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.95f),
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)
+                            )
+                        }
                     }
                 }
             }

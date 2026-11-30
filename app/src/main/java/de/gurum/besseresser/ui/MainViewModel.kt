@@ -22,6 +22,7 @@ import de.gurum.besseresser.data.PromptBundle
 import de.gurum.besseresser.model.Settings
 import de.gurum.besseresser.data.SettingsRepository
 import de.gurum.besseresser.model.Evaluation
+import de.gurum.besseresser.model.withSortedGoalResults
 import de.gurum.besseresser.model.AppJson
 import kotlinx.serialization.encodeToString
 import java.io.File
@@ -211,12 +212,13 @@ class MainViewModel(
     suspend fun tryUseCachedEvaluation(settings: Settings): Boolean {
         val currentNote = _uiState.value.note.trim()
         val cachedEv = settingsRepository.findCachedEvaluation(currentNote, settings.toGoalTextList()) ?: return false
+        val sortedEv = cachedEv.withSortedGoalResults(settings.goals)
         analyzeJob?.cancel()
-        settingsRepository.pushRecentNote(currentNote, cachedEv)
-        savedStateHandle[KEY_EVALUATION] = AppJson.encodeToString(cachedEv)
+        settingsRepository.pushRecentNote(currentNote, sortedEv)
+        savedStateHandle[KEY_EVALUATION] = AppJson.encodeToString(sortedEv)
         _uiState.update {
             it.copy(
-                evaluation = cachedEv,
+                evaluation = sortedEv,
                 isBusy = false,
                 error = null
             )
@@ -264,12 +266,13 @@ class MainViewModel(
                 ?: PromptBundle("", "", "", "", "", "", "")
             val res = apiService.analyze(dataUri, resolvedSettings, resolvedPrompts)
             res.onSuccess { ev ->
+                val sortedEv = ev.withSortedGoalResults(resolvedSettings.goals)
                 if (currentNote.isNotBlank()) {
-                    settingsRepository.pushRecentNote(currentNote, ev)
+                    settingsRepository.pushRecentNote(currentNote, sortedEv)
                 }
-                savedStateHandle[KEY_EVALUATION] = AppJson.encodeToString(ev)
+                savedStateHandle[KEY_EVALUATION] = AppJson.encodeToString(sortedEv)
                 savedStateHandle[KEY_OFFLINE_NO_RATING] = false
-                _uiState.update { it.copy(evaluation = ev, isBusy = false, offlineNoRating = false) }
+                _uiState.update { it.copy(evaluation = sortedEv, isBusy = false, offlineNoRating = false) }
             }.onFailure { e ->
                 savedStateHandle[KEY_OFFLINE_NO_RATING] = true
                 _uiState.update {

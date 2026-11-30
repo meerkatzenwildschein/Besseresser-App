@@ -63,6 +63,8 @@ import de.gurum.besseresser.R
 import de.gurum.besseresser.model.GoalResult
 import de.gurum.besseresser.model.HistoryEntry
 import de.gurum.besseresser.model.TrafficLight
+import de.gurum.besseresser.model.WeightedGoal
+import de.gurum.besseresser.model.withSortedGoalResults
 import java.io.File
 import kotlin.math.roundToInt
 
@@ -71,9 +73,13 @@ fun HistoryItem(
     entry: HistoryEntry,
     onClick: () -> Unit,
     isLifted: Boolean = false,
+    configuredGoals: List<WeightedGoal>? = null,
     onPhotoFile: (HistoryEntry) -> File? = { null }
 ) {
-    val isUnrated = !entry.isRated
+    val effectiveEntry = remember(entry, configuredGoals) {
+        if (!configuredGoals.isNullOrEmpty()) entry.withSortedGoalResults(configuredGoals) else entry
+    }
+    val isUnrated = !effectiveEntry.isRated
     val amberAccent = Color(0xFFF59E0B)
     val amberText = Color(0xFFD97706)
     val scale by animateFloatAsState(
@@ -108,8 +114,8 @@ fun HistoryItem(
             .shadow(shadowElevation.dp, RoundedCornerShape(16.dp))
     ) {
         HistoryItemContent(
-            entry = entry,
-            photoFile = onPhotoFile(entry),
+            entry = effectiveEntry,
+            photoFile = onPhotoFile(effectiveEntry),
             isUnrated = isUnrated,
             amberAccent = amberAccent,
             amberText = amberText

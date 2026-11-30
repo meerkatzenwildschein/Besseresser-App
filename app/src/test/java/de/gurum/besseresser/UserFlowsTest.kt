@@ -87,7 +87,23 @@ class UserFlowsTest {
             assertTrue(goals.any { it.text == "Wenig Zucker" })
             assertTrue(goals.any { it.text == "Viel Protein" })
             assertEquals("4", retentionWeeks)
+            assertTrue(retentionPhotosOnly)
         }
+    }
+
+    @Test
+    fun `setup flow - retentionPhotosOnly defaults to true and can be toggled`() = runTest(testDispatcher) {
+        val vm = SetupViewModel(
+            apiService = FakeApiService(),
+            backupService = FakeBackupService(),
+            settingsRepository = FakeSettingsRepository()
+        )
+
+        assertTrue(vm.uiState.value.retentionPhotosOnly)
+        vm.setRetentionPhotosOnly(false)
+        assertFalse(vm.uiState.value.retentionPhotosOnly)
+        vm.setRetentionPhotosOnly(true)
+        assertTrue(vm.uiState.value.retentionPhotosOnly)
     }
 
     @Test

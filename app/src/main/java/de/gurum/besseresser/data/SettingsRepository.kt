@@ -85,6 +85,7 @@ class DefaultSettingsRepository(private val dataStore: DataStore<Preferences>) :
         val GOALS = stringPreferencesKey("goals")
         val GOALS_WERE_SPLIT = booleanPreferencesKey("goalsWereSplit")
         val RETENTION_WEEKS = intPreferencesKey("retentionWeeks")
+        val RETENTION_PHOTOS_ONLY = booleanPreferencesKey("retentionPhotosOnly")
         val RECENT_NOTES = stringPreferencesKey("recentNotes")
         const val DEFAULT_MODEL = Settings.DEFAULT_MODEL
     }
@@ -99,7 +100,8 @@ class DefaultSettingsRepository(private val dataStore: DataStore<Preferences>) :
             model = this[Keys.MODEL] ?: Keys.DEFAULT_MODEL,
             goals = goals,
             goalsWereSplit = this[Keys.GOALS_WERE_SPLIT] ?: false,
-            retentionWeeks = this[Keys.RETENTION_WEEKS] ?: Settings.DEFAULT_RETENTION_WEEKS
+            retentionWeeks = this[Keys.RETENTION_WEEKS] ?: Settings.DEFAULT_RETENTION_WEEKS,
+            retentionPhotosOnly = this[Keys.RETENTION_PHOTOS_ONLY] ?: Settings.DEFAULT_RETENTION_PHOTOS_ONLY
         )
     }
 
@@ -114,6 +116,7 @@ class DefaultSettingsRepository(private val dataStore: DataStore<Preferences>) :
             p[Keys.GOALS] = SettingsRepository.encodeGoalsToString(settings.goals)
             p[Keys.GOALS_WERE_SPLIT] = settings.goalsWereSplit
             p[Keys.RETENTION_WEEKS] = settings.retentionWeeks
+            p[Keys.RETENTION_PHOTOS_ONLY] = settings.retentionPhotosOnly
         }
     }
 

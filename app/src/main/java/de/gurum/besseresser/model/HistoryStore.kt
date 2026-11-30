@@ -49,6 +49,16 @@ data class HistoryEntry(
         }
 }
 
+fun HistoryEntry.withSortedGoalResults(configuredGoals: List<WeightedGoal>): HistoryEntry {
+    if (configuredGoals.isEmpty() || goalResults.isEmpty()) return this
+    return copy(goalResults = goalResults.sortedByGoals(configuredGoals))
+}
+
+fun HistoryEntry.withSortedGoalResultsByTexts(configuredGoals: List<String>): HistoryEntry {
+    if (configuredGoals.isEmpty() || goalResults.isEmpty()) return this
+    return copy(goalResults = goalResults.sortedByGoalTexts(configuredGoals))
+}
+
 /** KI-generiertes Fazit eines Tages (Text-Ampel statt rechnerischem Tagesscore). */
 @Immutable
 @Serializable
@@ -64,7 +74,9 @@ data class DayFazit(
     @SerialName("erstellt")
     val createdAt: Long = 0L,
     @SerialName("fp")
-    val fingerprint: String = ""    // Hash-Mix aus ID+recognizedMeal je Eintrag (Text-Korrekturen → veraltet)
+    val fingerprint: String = "",    // Hash-Mix aus ID+recognizedMeal je Eintrag (Text-Korrekturen → veraltet)
+    @SerialName("tipp")
+    val tipp: String? = null
 )
 
 /** In-Memory-Sitzungsguard: Auto-Bewertung „kein Fazit" max. 1× pro Tag und App-Session. */

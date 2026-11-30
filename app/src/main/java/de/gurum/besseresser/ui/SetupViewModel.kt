@@ -38,7 +38,8 @@ data class SetupUiState(
     val splitEdited: String = "",
     val splitRaw: String = "",
     val splitDebug: String? = null,
-    val retentionWeeks: String = Settings.DEFAULT_RETENTION_WEEKS.toString()
+    val retentionWeeks: String = Settings.DEFAULT_RETENTION_WEEKS.toString(),
+    val retentionPhotosOnly: Boolean = Settings.DEFAULT_RETENTION_PHOTOS_ONLY
 )
 
 class SetupViewModel(
@@ -64,6 +65,7 @@ class SetupViewModel(
         private const val KEY_SPLIT_RAW = "setup_split_raw"
         private const val KEY_SPLIT_DEBUG = "setup_split_debug"
         private const val KEY_RETENTION_WEEKS = "setup_retention_weeks"
+        private const val KEY_RETENTION_PHOTOS_ONLY = "setup_retention_photos_only"
 
         private fun parseGoalsFromHandle(handle: SavedStateHandle): List<WeightedGoal> {
             val rawJson = handle.get<String>(KEY_GOALS_JSON)
@@ -92,7 +94,8 @@ class SetupViewModel(
             splitEdited = savedStateHandle[KEY_SPLIT_EDITED] ?: "",
             splitRaw = savedStateHandle[KEY_SPLIT_RAW] ?: "",
             splitDebug = savedStateHandle[KEY_SPLIT_DEBUG],
-            retentionWeeks = savedStateHandle[KEY_RETENTION_WEEKS] ?: Settings.DEFAULT_RETENTION_WEEKS.toString()
+            retentionWeeks = savedStateHandle[KEY_RETENTION_WEEKS] ?: Settings.DEFAULT_RETENTION_WEEKS.toString(),
+            retentionPhotosOnly = savedStateHandle[KEY_RETENTION_PHOTOS_ONLY] ?: Settings.DEFAULT_RETENTION_PHOTOS_ONLY
         )
     )
     val uiState: StateFlow<SetupUiState> = _uiState.asStateFlow()
@@ -112,6 +115,7 @@ class SetupViewModel(
         val model = initial.model.ifBlank { Settings.DEFAULT_MODEL }
         val goals = if (initial.goals.isNotEmpty()) initial.goals else defaultGoals.toWeightedGoals()
         val retention = initial.retentionWeeks.toString()
+        val retentionPhotosOnly = initial.retentionPhotosOnly
 
         savedStateHandle[KEY_SETUP_INITIALIZED] = true
         savedStateHandle[KEY_URL] = url
@@ -121,6 +125,7 @@ class SetupViewModel(
         savedStateHandle[KEY_NEW_GOAL_TEXT] = ""
         savedStateHandle[KEY_GOALS_DIRTY] = false
         savedStateHandle[KEY_RETENTION_WEEKS] = retention
+        savedStateHandle[KEY_RETENTION_PHOTOS_ONLY] = retentionPhotosOnly
 
         _uiState.update {
             it.copy(
@@ -130,7 +135,8 @@ class SetupViewModel(
                 goals = goals,
                 newGoalText = "",
                 goalsDirty = false,
-                retentionWeeks = retention
+                retentionWeeks = retention,
+                retentionPhotosOnly = retentionPhotosOnly
             )
         }
     }
@@ -235,6 +241,12 @@ class SetupViewModel(
         savedStateHandle[KEY_SETUP_INITIALIZED] = true
         savedStateHandle[KEY_RETENTION_WEEKS] = text
         _uiState.update { it.copy(retentionWeeks = text) }
+    }
+
+    fun setRetentionPhotosOnly(enabled: Boolean) {
+        savedStateHandle[KEY_SETUP_INITIALIZED] = true
+        savedStateHandle[KEY_RETENTION_PHOTOS_ONLY] = enabled
+        _uiState.update { it.copy(retentionPhotosOnly = enabled) }
     }
 
     fun importBackup(uri: Uri, defaultGoals: List<String>, onResult: (Result<Pair<Settings, BackupSummary>>) -> Unit) {

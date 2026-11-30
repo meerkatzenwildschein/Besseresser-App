@@ -178,7 +178,7 @@ object RecentNotesLogic {
         if (t.isBlank()) return null
         val match = notes.firstOrNull { it.text == t } ?: return null
         val ev = match.evaluation ?: return null
-        return if (ev.matchesGoals(goals)) ev else null
+        return if (ev.matchesGoals(goals)) ev.withSortedGoalResultsByTexts(goals) else null
     }
 
     fun normalizeAndPrune(notes: List<RecentNote>): List<RecentNote> {

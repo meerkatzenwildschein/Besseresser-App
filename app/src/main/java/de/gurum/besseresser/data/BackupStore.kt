@@ -102,7 +102,8 @@ object BackupLogic {
             model = imported.model.trim().ifBlank { existing.model },
             goals = if (importedGoals.isNotEmpty()) importedGoals else existing.goals,
             goalsWereSplit = if (importedGoals.isNotEmpty()) imported.goalsWereSplit else existing.goalsWereSplit,
-            retentionWeeks = imported.retentionWeeks
+            retentionWeeks = imported.retentionWeeks,
+            retentionPhotosOnly = imported.retentionPhotosOnly
         )
     }
 

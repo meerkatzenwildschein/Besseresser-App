@@ -76,7 +76,8 @@ class FazitManager(
                 text = res.text,
                 entryIds = ratedEntries.map { it.id },
                 createdAt = System.currentTimeMillis(),
-                fingerprint = dayFingerprint(ratedEntries)
+                fingerprint = dayFingerprint(ratedEntries),
+                tipp = res.tipp
             )
             historyRepository.saveDayFazit(fazit)
             fazit
@@ -101,8 +102,13 @@ class FazitManager(
         )
         return result.map { res ->
             val wf = DayFazit(
-                weekKey, res.rating, res.text, ratedEntries.map { it.id },
-                System.currentTimeMillis(), dayFingerprint(ratedEntries)
+                dayKey = weekKey,
+                rating = res.rating,
+                text = res.text,
+                entryIds = ratedEntries.map { it.id },
+                createdAt = System.currentTimeMillis(),
+                fingerprint = dayFingerprint(ratedEntries),
+                tipp = res.tipp
             )
             historyRepository.saveWeekFazit(wf)
             wf

@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -24,6 +25,7 @@ import de.gurum.besseresser.data.SettingsRepository
 import de.gurum.besseresser.model.Evaluation
 import de.gurum.besseresser.model.HistoryEntry
 import de.gurum.besseresser.model.Settings
+import de.gurum.besseresser.model.withSortedGoalResults
 
 /** ViewModel für die Detailansicht eines Verlaufseintrags: hält den Eintrag reaktiv
  *  synchron und kapselt Re-Evaluation, recognizedMeal-Korrektur, Löschen und Duplizieren. */
@@ -51,7 +53,12 @@ class HistoryDetailViewModel(
 
     init {
         viewModelScope.launch {
-            historyRepository.getByIdFlow(entryId).collect { entry ->
+            combine(
+                historyRepository.getByIdFlow(entryId),
+                settingsRepository.settings
+            ) { entry, settings ->
+                entry?.withSortedGoalResults(settings.goals)
+            }.collect { entry ->
                 _uiState.update { it.copy(
                     entry = entry,
                     loaded = true
@@ -124,17 +131,18 @@ class HistoryDetailViewModel(
                 return@launch
             }
             result.onSuccess { ev ->
+                val sortedEv = ev.withSortedGoalResults(settings.goals)
                 val resolvedMeal = entry.recognizedMeal.ifBlank {
-                    ev.recognizedMeal.ifBlank { correctedText.trim() }
+                    sortedEv.recognizedMeal.ifBlank { correctedText.trim() }
                 }
                 if (entry.recognizedMeal.isBlank() && resolvedMeal.isNotBlank()) {
                     historyRepository.updateRecognizedMeal(entry.id, resolvedMeal)
                 }
-                historyRepository.updateEvaluation(entry.id, ev.goalResults, ev.summary)
+                historyRepository.updateEvaluation(entry.id, sortedEv.goalResults, sortedEv.summary)
                 if (entry.note.isNotBlank()) {
                     settingsRepository.updateRecentNoteEvaluation(
                         entry.note,
-                        Evaluation(goalResults = ev.goalResults, summary = ev.summary, recognizedMeal = resolvedMeal)
+                        Evaluation(goalResults = sortedEv.goalResults, summary = sortedEv.summary, recognizedMeal = resolvedMeal)
                     )
                 }
                 historyRepository.deleteDayFazitForEntry(entry)

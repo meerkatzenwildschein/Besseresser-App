@@ -18,6 +18,8 @@
         <item quantity="other">%1$d more details</item>
     </plurals>
     <string name="details_toggle_less">Collapse details</string>
+    <string name="tipp_toggle_more">Show tip</string>
+    <string name="tipp_toggle_less">Collapse tip</string>
     <string name="ampel_green">Green</string>
     <string name="ampel_yellow">Yellow</string>
     <string name="ampel_red">Red</string>
@@ -58,6 +60,8 @@
     <string name="setup_section_retention">History retention</string>
     <string name="setup_retention_label">Keep meals for (weeks)</string>
     <string name="setup_retention_hint">Older entries (incl. photos and daily/weekly summaries) are deleted automatically at app start. 0 = keep everything.</string>
+    <string name="setup_retention_photos_only_label">Delete photos only</string>
+    <string name="setup_retention_photos_only_hint">Deletes only the space-consuming photos after the retention period. Meal entries and ratings remain in history (without photo). 0 = keep everything.</string>
     <string name="profile_section_body">Personal Details</string>
     <string name="profile_section_notes">Health &amp; Dietary Notes</string>
     <string name="history_empty_sub">Your rated meals, daily summaries, and weekly insights will appear here.</string>
@@ -198,7 +202,7 @@
     <string name="dayfazit_line_note">Note: %1$s</string>
     <string name="prompt_dayfazit_intro">Here are all meals of one day (format: time · recognized food with estimated quantity · user note). Rate the day as a WHOLE with respect to these goals:</string>
     <string name="prompt_weekfazit_intro">Here are all meals of ONE week (calendar week %1$d, format: date · recognized food with estimated quantity · user note), Monday through Sunday chronologically. Rate the week as a WHOLE with respect to these goals:</string>
-    <string name="prompt_dayfazit_rules">Weigh small pleasure snacks in their context: a single candy should not disproportionately downgrade a day that is otherwise wholesome. The rating and overall summary reflect the overall balance across all meals. High-priority goals ([Priorität 4/5] or [Priorität 5/5]) significantly shape the overall summary, while low-priority goals ([Priorität 1/5] or [Priorität 2/5]) are evaluated more leniently.</string>
+    <string name="prompt_dayfazit_rules">Weigh small pleasure snacks in their context: a single candy should not disproportionately downgrade a day that is otherwise wholesome. The rating and overall summary reflect the overall balance across all meals. High-priority goals ([Priorität 4/5] or [Priorität 5/5]) significantly shape the overall summary, while low-priority goals ([Priorität 1/5] or [Priorität 2/5]) are evaluated more leniently. In the field "tipp", provide 1–2 concrete, actionable improvement suggestions for the next day or week (e.g. food swaps, portion adjustments, meal spacing), or null/empty if already optimal.</string>
     <string name="prompt_dayfazit_language">Answer in English.</string>
     <string name="score_tooltip_ok">Average of the rated goals: 🟢 100 · 🟡 50 · 🔴 0</string>
     <string name="score_tooltip_unknown">No average: no rating received</string>

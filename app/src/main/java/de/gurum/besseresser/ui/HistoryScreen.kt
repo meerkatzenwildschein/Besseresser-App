@@ -96,6 +96,7 @@ fun HistoryScreen(
             HistoryListContent(
                 entries = uiState.entries,
                 uiItems = uiState.uiItems,
+                configuredGoals = uiState.configuredGoals,
                 pendingDeleteIds = uiState.pendingDeleteIds,
                 fazitMap = uiState.fazitMap,
                 loadingFazits = uiState.loadingFazits.toList(),

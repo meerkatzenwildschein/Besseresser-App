@@ -38,6 +38,7 @@
   * Lokale Entwicklungs- und Self-Hosted-Server (`localhost`, `127.0.0.1`, `10.0.2.2`, LAN-IPs wie `192.168.x.x` oder `*.local`) sind für unverschlüsseltes HTTP freigegeben.
 * **Keystore-Verschlüsselung (`KeyVault.kt`):** Der API-Key wird niemals im Klartext im Shared DataStore abgelegt, sondern mittels Android Keystore und AES-256-GCM hardwaregestützt verschlüsselt.
 * **Modell-Auswahl:** Unterstützung moderner multimodaler Modelle (z. B. `gpt-4o-mini`, `gemini-1.5-flash`, `claude-3-5-sonnet`, `meta-llama/llama-3.2-11b-vision-instruct`).
+* **App-Identifikation bei KI-Anfragen (OpenRouter & Gateways):** Bei allen Anfragen (`/chat/completions` und `/models`) sendet die App standardmäßig die Header `X-Title: Besseresser`, `HTTP-Referer: https://github.com/gurum/Besseresser-App` sowie `User-Agent: Besseresser` mit. Damit wird die App bei OpenRouter im Dashboard unter *„App“* korrekt als *„Besseresser“* (statt *UNKNOWN*) geführt.
 
 ### 1.3 Anbieter-Auswahl (Provider Picker) & Modell-Katalog (Model List)
 * **Vordefinierte Anbieter (`PROVIDERS` in `SetupScreen.kt`):** Schnellauswahl vorkonfigurierter Endpunkte für:
@@ -57,6 +58,11 @@
 * **Interaktive Ziel-Chips (`GoalChipItem`):**
   * Hoch-/Runter-Pfeile zur manuellen Umsortierung der Reihenfolge.
   * Löschen-Button (X) zum Entfernen nicht mehr relevanter Ziele.
+* **App-weite Konsistenz der Sortierreihenfolge:** Das Umsortieren der Ziele per Pfeiltasten wirkt sich unmittelbar und dynamisch auf alle Anzeigen der gesamten Anwendung aus:
+  * **Startseite (`MainScreen` / `MainReportView`):** Reihenfolge der Ziel-Kacheln unter *„Meine Ziele“* (im Ruhezustand sowie nach der Bewertung).
+  * **Verlaufsliste (`HistoryItem`):** Exakte Reihenfolge der nebeneinander abgebildeten farbigen Ampel-Punkte sowie im zweizeiligen Zielvorschau-Text.
+  * **Mahlzeiten-Detailansicht (`HistoryDetailScreen`):** Reihenfolge der Ziel-Karten und Begründungen.
+  * **KI-Prompts:** Numerische Reihenfolge der an das Sprachmodell übergebenen Ziele.
 * **Intelligente Freitext-Zielaufteilung per KI (`ApiClient.splitGoals`):** Gibt der Nutzer mehrere Ziele als Fließtext ein (z. B. *„Ich möchte abnehmen, keinen raffinierten Zucker essen und mindestens 2 Liter Wasser am Tag trinken“*), zerlegt die KI den Text in prägnante, eigenständige Zielstichpunkte.
 * **Bestätigungsdialog mit Fallback:** Die aufgeteilten Ziele werden in einem Review-Dialog zur Bestätigung vorgelegt. Bei Netzwerk- oder KI-Fehlern greift eine regelbasierte lokale Heuristik (Trennzeichen-Parser).
 
@@ -71,8 +77,11 @@
 * **Prompt-Integration:** Ziele werden in Prompts mit Präfix übergeben (z. B. `1. [Priorität 5/5] Blutdruck senken`). Verstöße gegen Ziele mit Priorität 4–5 prägen den Gesamteindruck und die Fazits maßgeblich, während Stufen 1–2 toleranter gewertet werden.
 
 ### 1.6 Historien-Begrenzung & automatische Bereinigung (Retention)
-* **Konfigurierbare Vorhaltezeit:** Einstellung in Wochen (`retentionWeeks`: `0` = Unbegrenzt, `4`, `8`, `12`, `26`, `52` Wochen).
-* **Automatischer Background-Cleaner:** Beim App-Start prüft `HistoryRepository.cleanupOldEntries` im Hintergrund, ob Einträge das Vorhaltealter überschritten haben, und löscht betroffene Datensätze inklusive zugehöriger Fotodateien vom Speicher.
+* **Konfigurierbare Vorhaltezeit:** Einstellung in Wochen (`retentionWeeks`: Standard: `8` Wochen, `0` = Unbegrenzt / nie löschen).
+* **Selektive Foto-Bereinigung (`retentionPhotosOnly` – Checkbox „Nur Bilder löschen“):**
+  * **Standardmäßig aktiviert (`true`):** Da primär Fotos den Speicherplatz beanspruchen, werden nach Ablauf der konfigurierten Wochenanzahl ausschließlich die Bilddateien physisch vom Gerätespeicher gelöscht und der Dateiverweis im Verlauf geleert. Sämtliche Einträge, Notizen, erkannte Speisen, Ampelbewertungen sowie Tages- und Wochenfazits bleiben vollständig im Verlauf erhalten. In der Verlaufsansicht (`HistoryItem`) erscheinen diese älteren Mahlzeiten ohne Foto mit dem Besteck-Platzhalter (🍽️).
+  * **Deaktiviert (`false`):** Wird die Checkbox abgewählt, werden nach Ablauf der Vorhaltezeit alle Einträge UND Bilder sowie die zugehörigen Tages- und Wochenfazits unwiderruflich gelöscht. Ein Zurückblättern im Verlauf ist dann nicht weiter als die eingestellte Wochenanzahl möglich.
+* **Automatischer Background-Cleaner:** Die Bereinigung wird beim App-Start sowie unmittelbar beim Speichern geänderter Einstellungen im Hintergrund über `AppStateViewModel` via `HistoryRepository.purgeOlderThanWeeks(weeks, photosOnly)` ausgeführt. Unreferenzierte Foto-Artefakte werden parallel über `purgeOrphanedPhotos` bereinigt.
 
 ---
 
@@ -149,7 +158,7 @@
   * 🔴 **Rot (`ROT`):** Speise steht im deutlichen Widerspruch zum gesetzten Ziel.
   * ⚪ **Unbekannt / Weiß (`UNKNOWN`):** Aus dem Foto/Text nicht bestimmbar.
 * **Prägnante Begründung (`reason`):** Zu jedem Ziel liefert die KI eine ein- bis zweisätzige, leicht verständliche Erklärung.
-* **💡 Handlungsorientierter Optimierungstipp (`tipp`):** Bei gelben oder roten Ampeln generiert die KI direkt an der Zielkarte genau einen kurzen, praxistauglichen Satz, wie der Nutzer das Ziel bei diesem Gericht durch Tauschen oder Ergänzen von Zutaten grün machen kann. Bei grünen Ampeln entfällt der Tipp, um die Ansicht aufgeräumt zu halten.
+* **💡 Handlungsorientierter Optimierungstipp (`tipp`):** Bei gelben oder roten Ampeln generiert die KI direkt an der Zielkarte genau einen kurzen, praxistauglichen Satz, wie der Nutzer das Ziel bei diesem Gericht durch Tauschen oder Ergänzen von Zutaten grün machen kann. Der Tipp ist initial platzsparend eingeklappt (*„💡 Tipp anzeigen“*) und lässt sich per Fingertipp aufklappen. Bei grünen Ampeln entfällt der Tipp, um die Ansicht aufgeräumt zu halten.
 
 ### 4.3 Gesamter Mahlzeiten-Score (Ampelschnitt)
 * **Mathematischer Score (0–100 %):** Berechnet aus allen Zielampeln (🟢 = 100 Punkte, 🟡 = 50 Punkte, 🔴 = 0 Punkte).
@@ -192,10 +201,10 @@
 * **Schnell-Nacherfassungs-Button (+):** Erlaubt das direkte Nachtragen einer Mahlzeit für genau diesen Kalendertag über einen modalen Auswahldialog (Kamera, Fotogalerie oder Nur-Text).
 
 ### 5.3 Mahlzeiteneintrag in der Liste (`HistoryItem`)
-* **Foto-Thumbnail:** Scharfe, speichereffizient skalierte Vorschau des Mahlzeitenfotos (oder Besteck-Icon bei Nur-Text-Einträgen).
+* **Foto-Thumbnail:** Scharfe, speichereffizient skalierte Vorschau des Mahlzeitenfotos (oder Besteck-Icon 🍽️ bei Nur-Text-Einträgen sowie bei Einträgen, deren Fotos nach Ablauf der Vorhaltezeit bereinigt wurden).
 * **Zeitangabe:** Uhrzeit der Aufnahme bzw. der gewählten Nacherfassungszeit sowie der dezente Hinweis *„(nachträglich erfasst)“*.
 * **Erkannte Speise & Notiz:** Titelzeile mit den erkannten Speisen und optionaler Notiz darunter.
-* **Kompakte Ampel-Punkte & Score:** Übersichtliche Reihe von farbigen Ampel-Punkten für die individuellen Ziele sowie das Gesamtergebnis.
+* **Kompakte Ampel-Punkte & Score:** Übersichtliche Reihe von farbigen Ampel-Punkten für die individuellen Ziele sowie das Gesamtergebnis. Die Reihenfolge der Ampel-Punkte sowie die Nennung in der Textvorschau folgt strikt der konfigurierten Sortierreihenfolge der Ziele.
 
 ### 5.4 Wischgeste zum Löschen (Swipe-to-Delete) & Undo
 * **Wischen nach links:** Ein Wischen über ein Element in der Liste löst den Löschvorgang aus.
@@ -237,8 +246,8 @@
 
 ### 6.1 Vollständige Detailansicht (`HistoryDetailScreen`)
 * **Großes Mahlzeitenfoto:** Hochauflösende Darstellung des aufgenommenen Fotos mit Zoom-Möglichkeit (bzw. Besteck-Icon bei Nur-Text-Einträgen).
-* **Ausführliche Ampel-Karten:** Jedes Ziel wird in einer eigenen Karte mit Ampelfarbe (🟢/🟡/🔴), Wichtungstag und der vollständigen Begründung der KI dargestellt.
-* **💡 Handlungsorientierte Optimierungstipps:** Liegt bei einem Ziel eine gelbe oder rote Ampel vor, wird direkt unter der Begründung eine kursive Tippzeile mit Glühbirnen-Symbol (`💡`) angezeigt, die konkrete Zutatentausche oder -ergänzungen vorschlägt.
+* **Ausführliche Ampel-Karten:** Jedes Ziel wird in einer eigenen Karte mit Ampelfarbe (🟢/🟡/🔴), Wichtungstag und der vollständigen Begründung der KI dargestellt. Die Anzeigereihenfolge der Kacheln folgt dynamisch der konfigurierten Zielreihenfolge aus den Einstellungen.
+* **💡 Handlungsorientierte Optimierungstipps:** Liegt bei einem Ziel eine gelbe oder rote Ampel vor, wird unter der Begründung ein einklappbarer Toggle-Chip (*„💡 Tipp anzeigen“* mit rotierendem Pfeil-Icon) angezeigt. Ein Fingertipp klappt den konkreten Zutatentausch- oder Ergänzungsvorschlag auf bzw. wieder ein – analog zum Ein- und Ausklappen der Details im oberen Zusammenfassungsblock.
 * **Erweiterte Metadaten:** Anzeige von exaktem Erfassungsdatum, Uhrzeit, Nacherfassungsstatus (`(nachträglich erfasst)`) und vergebenem Gesamt-Score.
 
 ### 6.2 Mahlzeit duplizieren
@@ -268,7 +277,7 @@
   * `Loading:` *„Tagesfazit …“* (Mit animiertem Fortschritts-Spinner)
   * `Ready:` Zeigt die Gesamtampel des Tages (🟢/🟡/🔴) und öffnet bei Klick die Detailkarte
   * `Stale:` *„⟳ Neu bewerten“* (Signalisiert veraltetes Fazit nach Änderungen)
-* **Tagesfazit-Karte (`FazitCard`):** Ausführliche Zusammenfassung des gesamten Ernährungstages mit Stärken, Schwächen und konkreten Verbesserungstipps.
+* **Tagesfazit-Karte (`FazitExpandedCard`):** Ausführliche Zusammenfassung des gesamten Ernährungstages. Enthält zusätzlich einen einklappbaren Toggle-Chip (*„💡 Tipp anzeigen“*), über den konkrete KI-Verbesserungsvorschläge für den nächsten Tag per Fingertipp aufgeklappt werden können – analog zu den Kacheln der Mahlzeiten-Detailansicht.
 
 ### 7.2 Intelligenter Fingerabdruck & Veralterungserkennung (`dayFingerprint`)
 * **Deterministischer Hash:** Die App berechnet aus allen Mahlzeiten-IDs und den erkannten Speisen eines Tages einen Prüf-Hash (`dayFingerprint`).
@@ -282,12 +291,13 @@
 ### 7.4 KI-Wochenfazit (`WeekFazit`)
 * **Kalenderwochen-Auswertung:** Am Ende jeder Kalenderwoche (Montag bis Sonntag) fasst die KI den gesamten Wochentrend zusammen.
 * **Aktivierungs-Zeitfenster:** Das Wochenfazit wird sonntags ab 18:00 Uhr zur Generierung freigegeben.
-* **Ganzheitliche Synthese:** Berücksichtigt Konstanz, Makronährstoff-Verteilung und langfristige Zielerreichung über alle 7 Tage.
+* **Ganzheitliche Synthese & Wochen-Tipps:** Berücksichtigt Konstanz, Makronährstoff-Verteilung und langfristige Zielerreichung über alle 7 Tage. Enthält wie das Tagesfazit die einklappbare Glühlampe (*„💡 Tipp anzeigen“*) mit konkreten Handlungsimpulsen für die Folgewoche.
 
 ### 7.5 Kontextuelle Synthese & Wichtungsberücksichtigung
 * **Genuss-Snacks (Cheats & Ausnahmen):** Die Prompt-Instruktionen leiten die KI an, einzelne Snacks oder Ausnahmen nicht überzudramatisieren, wenn der restliche Tag vorbildlich war.
 * **Gewichtete Bewertung:** Schwerwiegende Verstöße gegen Ziele mit hoher Priorität (`[Priorität 5/5]`) führen zu einer deutlichen Herabstufung des Fazits.
 * **Profildaten-Einbezug:** Das Nutzerprofil (Alter, Geschlecht, Körpermaße, Vorerkrankungen) fließt direkt in die Bewertung des Tagesbedarfs ein.
+* **Dauerhafte Persistenz:** Fazit-Texte und zugehörige Optimierungstipps werden in Room (`day_fazits` & `week_fazits`) sowie in Backups (`AppBackup`) dauerhaft und neustartsicher gespeichert.
 
 ---
 
