@@ -124,7 +124,6 @@ fun NacherfassenChoiceDialog(
     onSelectWithoutPhoto: (LocalDate, LocalTime) -> Unit
 ) {
     day?.let { targetDay ->
-        val isPastDay = targetDay.isBefore(LocalDate.now())
         var pendingChoice by remember(targetDay) { mutableStateOf<NacherfassenChoice?>(null) }
 
         if (pendingChoice != null) {
@@ -135,7 +134,7 @@ fun NacherfassenChoiceDialog(
                 is24Hour = true
             )
             AlertDialog(
-                onDismissRequest = onDismiss,
+                onDismissRequest = { pendingChoice = null },
                 title = {
                     Text(
                         stringResource(R.string.history_duplicate_pick_time_title),
@@ -167,7 +166,7 @@ fun NacherfassenChoiceDialog(
                     }
                 },
                 dismissButton = {
-                    TextButton(onClick = onDismiss) {
+                    TextButton(onClick = { pendingChoice = null }) {
                         Text(stringResource(R.string.cancel))
                     }
                 }
@@ -193,11 +192,7 @@ fun NacherfassenChoiceDialog(
                         Spacer(Modifier.height(2.dp))
                         Surface(
                             onClick = {
-                                if (isPastDay) {
-                                    pendingChoice = NacherfassenChoice.CAMERA
-                                } else {
-                                    onSelectWithPhoto(targetDay, LocalTime.now())
-                                }
+                                pendingChoice = NacherfassenChoice.CAMERA
                             },
                             shape = RoundedCornerShape(14.dp),
                             color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f),
@@ -220,11 +215,7 @@ fun NacherfassenChoiceDialog(
                         }
                         Surface(
                             onClick = {
-                                if (isPastDay) {
-                                    pendingChoice = NacherfassenChoice.GALLERY
-                                } else {
-                                    onSelectFromGallery(targetDay, LocalTime.now())
-                                }
+                                pendingChoice = NacherfassenChoice.GALLERY
                             },
                             shape = RoundedCornerShape(14.dp),
                             color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.7f),
@@ -247,11 +238,7 @@ fun NacherfassenChoiceDialog(
                         }
                         Surface(
                             onClick = {
-                                if (isPastDay) {
-                                    pendingChoice = NacherfassenChoice.TEXT
-                                } else {
-                                    onSelectWithoutPhoto(targetDay, LocalTime.now())
-                                }
+                                pendingChoice = NacherfassenChoice.TEXT
                             },
                             shape = RoundedCornerShape(14.dp),
                             color = MaterialTheme.colorScheme.surfaceVariant,
