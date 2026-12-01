@@ -27,7 +27,18 @@ import java.time.LocalTime
 import de.gurum.besseresser.R
 import de.gurum.besseresser.model.HistoryEntry
 import de.gurum.besseresser.model.weekKeyOf
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TimePicker
+import androidx.compose.material3.rememberTimePickerState
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.foundation.layout.fillMaxWidth
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HistoryScreen(
     onPick: (HistoryEntry) -> Unit,
@@ -180,7 +191,6 @@ fun HistoryScreen(
                 addSystemCameraLauncher.launch(uri)
             },
             onSubmitBackdated = { uri, textOnly, chosenTime ->
-                viewModel.setAddTargetTime(chosenTime)
                 viewModel.setShowAddCamera(false)
                 viewModel.setShowAddReview(false)
                 viewModel.setShowAddText(false)
@@ -192,6 +202,47 @@ fun HistoryScreen(
                 )
             }
         )
+
+        if (uiState.pendingEvaluationForTime != null) {
+            val now = remember(uiState.pendingEvaluationForTime) { LocalTime.now() }
+            val timePickerState = rememberTimePickerState(
+                initialHour = now.hour,
+                initialMinute = now.minute,
+                is24Hour = true
+            )
+            AlertDialog(
+                onDismissRequest = { viewModel.dismissPendingEvaluationTime(onPick) },
+                title = {
+                    Text(
+                        stringResource(R.string.history_duplicate_pick_time_title),
+                        fontWeight = FontWeight.Bold
+                    )
+                },
+                text = {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        TimePicker(state = timePickerState)
+                    }
+                },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            val chosenTime = LocalTime.of(timePickerState.hour, timePickerState.minute)
+                            viewModel.finishPendingEvaluationWithTime(chosenTime, onPick)
+                        }
+                    ) {
+                        Text(stringResource(R.string.profile_ok))
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { viewModel.dismissPendingEvaluationTime(onPick) }) {
+                        Text(stringResource(R.string.cancel))
+                    }
+                }
+            )
+        }
 
         // Fehler aus der Nacherfassen-Analyse als Toast anzeigen
         LaunchedEffect(uiState.addError) {

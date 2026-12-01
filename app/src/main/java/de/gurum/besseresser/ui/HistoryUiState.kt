@@ -3,6 +3,7 @@ package de.gurum.besseresser.ui
 import android.net.Uri
 import androidx.compose.runtime.Immutable
 import de.gurum.besseresser.model.DayFazit
+import de.gurum.besseresser.model.Evaluation
 import de.gurum.besseresser.model.HistoryEntry
 import de.gurum.besseresser.model.WeightedGoal
 import java.io.File
@@ -36,5 +37,7 @@ data class HistoryUiState(
     val addNote: String = "",
     val addTargetDay: LocalDate? = null,
     val addTargetTime: LocalTime? = null,
+    val pendingEvaluationForTime: Evaluation? = null,
+    val pendingPhotoUriForTime: Uri? = null,
     val addError: String? = null
 )

@@ -1,0 +1,6 @@
+Verbesserter Nacherfassungs-Ablauf:
+- Exakte Uhrzeit wird bei nachträglich erfassten Mahlzeiten übernommen und in der Historie angezeigt
+- Galerie-Import: Aufnahmezeitpunkt wird automatisch aus den EXIF-Metadaten des Fotos übernommen
+- Text-Nacherfassung: Mahlzeit wird direkt an die KI gesendet, die Uhrzeit wird nach der Auswertung bestätigt
+- Kamera-Nacherfassung: Verwendet automatisch die aktuelle Uhrzeit ohne störende Zwischenabfrage
+- Chronologische Einsortierung nacherfasster Mahlzeiten innerhalb des Kalendertags korrigiert

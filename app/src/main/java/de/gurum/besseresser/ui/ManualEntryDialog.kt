@@ -241,19 +241,14 @@ fun BackdatedOverlays(
     onDismissReview: () -> Unit,
     onDismissText: () -> Unit,
     onFallbackSystemCamera: () -> Unit,
-    onSubmitBackdated: (photoUri: Uri?, textOnly: Boolean, targetTime: LocalTime) -> Unit
+    onSubmitBackdated: (photoUri: Uri?, textOnly: Boolean, targetTime: LocalTime?) -> Unit
 ) {
-    var pendingSubmit by remember { mutableStateOf<Pair<Uri?, Boolean>?>(null) }
-
     if (showCamera && addPhotoFile != null) {
         CameraCaptureScreen(
             outputFile = addPhotoFile,
             note = addNote,
             onNoteChange = onNoteChange,
-            onCancel = {
-                pendingSubmit = null
-                onDismissCamera()
-            },
+            onCancel = onDismissCamera,
             onFallbackSystemCamera = onFallbackSystemCamera,
             onConfirm = {
                 onSubmitBackdated(addPhotoUri, false, LocalTime.now())
@@ -265,17 +260,10 @@ fun BackdatedOverlays(
             photoUri = addPhotoUri,
             note = addNote,
             onNoteChange = onNoteChange,
-            onBack = {
-                pendingSubmit = null
-                onDismissReview()
-            },
+            onBack = onDismissReview,
             busy = showBusy,
             onRate = {
-                if (initialTargetTime != null) {
-                    onSubmitBackdated(addPhotoUri, false, initialTargetTime)
-                } else {
-                    pendingSubmit = addPhotoUri to false
-                }
+                onSubmitBackdated(addPhotoUri, false, initialTargetTime)
             },
             targetDay = addTargetDay,
             targetTime = initialTargetTime
@@ -286,56 +274,10 @@ fun BackdatedOverlays(
             day = addTargetDay,
             note = addNote,
             onNoteChange = onNoteChange,
-            onBack = {
-                pendingSubmit = null
-                onDismissText()
-            },
+            onBack = onDismissText,
             busy = showBusy,
             onSend = {
-                pendingSubmit = null to true
-            }
-        )
-    }
-
-    if (pendingSubmit != null) {
-        val now = remember(pendingSubmit) { initialTargetTime ?: LocalTime.now() }
-        val timePickerState = rememberTimePickerState(
-            initialHour = now.hour,
-            initialMinute = now.minute,
-            is24Hour = true
-        )
-        AlertDialog(
-            onDismissRequest = { pendingSubmit = null },
-            title = {
-                Text(
-                    stringResource(R.string.history_duplicate_pick_time_title),
-                    fontWeight = FontWeight.Bold
-                )
-            },
-            text = {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    TimePicker(state = timePickerState)
-                }
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        val chosenTime = LocalTime.of(timePickerState.hour, timePickerState.minute)
-                        val (uri, textOnly) = pendingSubmit ?: return@TextButton
-                        pendingSubmit = null
-                        onSubmitBackdated(uri, textOnly, chosenTime)
-                    }
-                ) {
-                    Text(stringResource(R.string.profile_ok))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { pendingSubmit = null }) {
-                    Text(stringResource(R.string.cancel))
-                }
+                onSubmitBackdated(null, true, null)
             }
         )
     }

@@ -1,0 +1,6 @@
+Improved retro capture workflow:
+- Retroactively added meals preserve their exact timestamp and display it in the history list and details
+- Gallery import: automatically extracts and uses the photo's EXIF capture timestamp without prompting
+- Text retro capture: sends directly to AI first, prompting for the meal time after evaluation completes
+- Camera retro capture: automatically uses the current time without interrupting the capture flow
+- Fixed chronological sorting of backdated meals within their calendar day

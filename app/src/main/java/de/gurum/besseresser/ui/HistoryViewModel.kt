@@ -346,6 +346,23 @@ class HistoryViewModel(
         }
     }
 
+    private fun handleEvaluationComplete(
+        ev: Evaluation,
+        photoUri: Uri?,
+        onPick: (HistoryEntry) -> Unit
+    ) {
+        if (_uiState.value.addTargetTime != null) {
+            saveBackdatedEntry(ev, photoUri, onPick)
+        } else {
+            _uiState.update {
+                it.copy(
+                    pendingEvaluationForTime = ev,
+                    pendingPhotoUriForTime = photoUri
+                )
+            }
+        }
+    }
+
     fun submitBackdated(
         photoUri: Uri?,
         settings: Settings,
@@ -358,13 +375,13 @@ class HistoryViewModel(
             val cached = settingsRepository.findCachedEvaluation(note, settings.toGoalTextList())
             if (cached != null) {
                 settingsRepository.pushRecentNote(note, cached)
-                saveBackdatedEntry(cached, photoUri, onPick)
+                handleEvaluationComplete(cached, photoUri, onPick)
                 return@launch
             }
             if (!networkChecker.isInternetAvailable()) {
                 settingsRepository.pushRecentNote(note)
                 _uiState.update { it.copy(showAddBusyCard = false, addError = null) }
-                saveBackdatedEntry(Evaluation(), photoUri, onPick)
+                handleEvaluationComplete(Evaluation(), photoUri, onPick)
                 return@launch
             }
             settingsRepository.pushRecentNote(note)
@@ -375,7 +392,7 @@ class HistoryViewModel(
                         withContext(dispatchers.io) { imagePreprocessor.prepareImageDataUri(photoUri) }
                     }.getOrElse { e ->
                         _uiState.update { it.copy(showAddBusyCard = false, addError = ErrorMapper.toUserMessage(e)) }
-                        saveBackdatedEntry(Evaluation(), photoUri, onPick)
+                        handleEvaluationComplete(Evaluation(), photoUri, onPick)
                         return@launch
                     }
                     apiService.analyze(dataUri, settings, promptBundle)
@@ -390,10 +407,10 @@ class HistoryViewModel(
                 val sortedEv = ev.withSortedGoalResults(settings.goals)
                 settingsRepository.pushRecentNote(note, sortedEv)
                 _uiState.update { it.copy(showAddBusyCard = false) }
-                saveBackdatedEntry(sortedEv, photoUri, onPick)
+                handleEvaluationComplete(sortedEv, photoUri, onPick)
             }.onFailure { e ->
                 _uiState.update { it.copy(showAddBusyCard = false, addError = ErrorMapper.toUserMessage(e)) }
-                saveBackdatedEntry(Evaluation(), photoUri, onPick)
+                handleEvaluationComplete(Evaluation(), photoUri, onPick)
             }
         }
     }
@@ -408,6 +425,27 @@ class HistoryViewModel(
         val sortedEv = cachedEv.withSortedGoalResults(settings.goals)
         saveBackdatedEntry(sortedEv, photoUriIn, onPick)
         return true
+    }
+
+    fun finishPendingEvaluationWithTime(
+        chosenTime: LocalTime,
+        onPick: (HistoryEntry) -> Unit = {}
+    ) {
+        val ev = _uiState.value.pendingEvaluationForTime ?: return
+        val uri = _uiState.value.pendingPhotoUriForTime
+        setAddTargetTime(chosenTime)
+        _uiState.update { it.copy(pendingEvaluationForTime = null, pendingPhotoUriForTime = null) }
+        saveBackdatedEntry(ev, uri, onPick)
+    }
+
+    fun dismissPendingEvaluationTime(
+        onPick: (HistoryEntry) -> Unit = {}
+    ) {
+        val ev = _uiState.value.pendingEvaluationForTime ?: return
+        val uri = _uiState.value.pendingPhotoUriForTime
+        setAddTargetTime(LocalTime.now())
+        _uiState.update { it.copy(pendingEvaluationForTime = null, pendingPhotoUriForTime = null) }
+        saveBackdatedEntry(ev, uri, onPick)
     }
 
     fun saveBackdatedEntry(

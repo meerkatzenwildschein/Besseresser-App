@@ -906,15 +906,23 @@ class UserFlowsTest {
         // Step 2: User writes text note
         vm.setAddNote("Gemüsesuppe")
 
-        // Step 3: User hits submit -> now time is chosen (15:30) and submitted
-        val chosenTime = LocalTime.of(15, 30)
+        // Step 3: User hits submit (without time) -> AI runs first, then pendingEvaluationForTime is set
         var pickedEntry: HistoryEntry? = null
         vm.submitBackdated(
             photoUri = null,
             textOnly = true,
-            targetTime = chosenTime,
+            targetTime = null,
             onPick = { pickedEntry = it }
         )
+        advanceUntilIdle()
+
+        // AI evaluation is finished, but waiting for user to select time
+        assertNotNull(vm.uiState.value.pendingEvaluationForTime)
+        assertNull(pickedEntry)
+
+        // Step 4: User selects time (15:30) and confirms -> entry is saved
+        val chosenTime = LocalTime.of(15, 30)
+        vm.finishPendingEvaluationWithTime(chosenTime, onPick = { pickedEntry = it })
         advanceUntilIdle()
 
         val entry = requireNotNull(pickedEntry)
