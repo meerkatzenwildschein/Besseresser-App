@@ -113,9 +113,7 @@ class HistoryDetailViewModel(
         _uiState.update { it.copy(reEvalBusy = true, error = null) }
         viewModelScope.launch {
             val photoFile = historyRepository.photoFileOf(entry)
-            // Acht-Pitfall: KEIN FileProvider für gespeicherte Fotos! Dessen file_paths.xml mappt
-            // nur cache-path/photos – getUriForFile auf filesDir/history wirft IllegalArgumentException.
-            // imagePreprocessor liest intern via openInputStream: file://-Uri reicht.
+            // Intern für imagePreprocessor wird die Datei via openInputStream gelesen.
             val result: Result<Evaluation> = if (photoFile != null && photoPromptBundle != null) {
                 val dataUri = runCatching {
                     withContext(dispatchers.io) { imagePreprocessor.prepareImageDataUri(Uri.fromFile(photoFile)) }

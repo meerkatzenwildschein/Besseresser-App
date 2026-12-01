@@ -141,7 +141,7 @@ class HistoryViewModel(
                 val wkEntries = sortedEntries.filter { weekKeyOf(it.dateMillis) == targetWk }
                 val validWf: DayFazit? = validWeekMap[targetWk] ?: validateWeekFazit(
                     targetWk,
-                    repo.loadWeekFazit(targetWk),
+                    rawWeekFazits[targetWk],
                     wkEntries
                 )
                 val mergedWeekMap = if (validWf != null) validWeekMap + (targetWk to validWf) else validWeekMap

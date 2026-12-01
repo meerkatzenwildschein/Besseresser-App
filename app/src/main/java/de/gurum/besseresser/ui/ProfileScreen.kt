@@ -315,14 +315,14 @@ fun ProfileScreen(
     if (uiState.showDatePicker) {
         val pickerState = rememberDatePickerState(
             initialSelectedDateMillis = uiState.birthDate
-                ?.let { try { LocalDate.parse(it).toEpochDay() * 86_400_000 } catch (e: Exception) { null } }
+                ?.let { try { LocalDate.parse(it).toEpochDay() * 86_400_000L } catch (e: Exception) { null } }
         )
         DatePickerDialog(
             onDismissRequest = { viewModel.setShowDatePicker(false) },
             confirmButton = {
                 TextButton(onClick = {
                     pickerState.selectedDateMillis?.let { ms ->
-                        viewModel.setBirthDate(LocalDate.ofEpochDay(ms / 86_400_000).toString())
+                        viewModel.setBirthDate(LocalDate.ofEpochDay(ms / 86_400_000L).toString())
                     }
                     viewModel.setShowDatePicker(false)
                 }) { Text(stringResource(R.string.profile_ok)) }

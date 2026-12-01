@@ -145,7 +145,7 @@ fun CameraCaptureScreen(
                     // EXIF-Rotation im Hintergrund (Dispatchers.IO) in das Pixelbild übernehmen,
                     // damit der UI-Thread nicht blockiert wird (Finding A.1)
                     scope.launch {
-                        PhotoStorage.correctOrientation(outputFile)
+                        runCatching { PhotoStorage.correctOrientation(outputFile) }
                         isCapturing = false
                         hasCaptured = true
                     }
