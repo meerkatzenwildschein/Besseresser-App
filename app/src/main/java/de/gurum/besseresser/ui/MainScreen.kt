@@ -162,6 +162,7 @@ fun MainScreen(
                 reportShown = reportShown,
                 menuOpen = uiState.menuOpen,
                 menuItemsEnabled = menuEnabled,
+                isBusy = uiState.isBusy,
                 onMenuToggle = { viewModel.setMenuOpen(it) },
                 onOpenProfile = onOpenProfile,
                 onOpenHistory = onOpenHistory,
@@ -202,9 +203,20 @@ fun MainScreen(
 
             if (uiState.showRecognizedEdit && uiState.evaluation != null) {
                 RecognizedMealEditDialog(
-                    initialText = uiState.evaluation?.recognizedMeal.orEmpty(),
+                    initialText = uiState.evaluation?.recognizedMeal.orEmpty().ifBlank { uiState.note },
                     onOk = { newText ->
-                        viewModel.updateRecognizedMeal(newText)
+                        val trimmed = newText.trim()
+                        val reevalBundle = PromptBundle(
+                            intro = ctx.getString(R.string.prompt_eval_intro),
+                            formatIntro = ctx.getString(R.string.prompt_eval_format),
+                            ampelMeaning = ctx.getString(R.string.prompt_eval_ampel_meaning),
+                            exactlyOne = ctx.getString(R.string.prompt_eval_exactly_one),
+                            responseLanguage = ctx.getString(R.string.prompt_eval_language),
+                            recognized = ctx.getString(R.string.prompt_eval_recognized),
+                            honesty = ctx.getString(R.string.prompt_honesty),
+                            noteHeader = if (trimmed.isNotBlank()) ctx.getString(R.string.prompt_reeval_header, trimmed) else ""
+                        )
+                        viewModel.updateRecognizedMeal(trimmed, settings = settings, promptBundle = reevalBundle)
                     },
                     onDismiss = { viewModel.setshowRecognizedEdit(false) }
                 )

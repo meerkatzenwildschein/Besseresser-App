@@ -17,6 +17,8 @@ import kotlin.math.abs
 
 interface PromptRepository {
     fun createAnalyzePromptBundle(trimmedNote: String = ""): PromptBundle
+    fun createReEvaluatePromptBundle(correctedDescription: String = ""): PromptBundle =
+        createAnalyzePromptBundle(trimmedNote = correctedDescription)
     fun createAnalyzeTextPrompt(goals: List<WeightedGoal>, description: String): String
     fun createDayFazitPrompts(): FazitPromptBundle
     fun createWeekFazitPrompts(calendarWeek: Int = calendarWeekOf()): FazitPromptBundle
@@ -44,6 +46,19 @@ class DefaultPromptRepository(
         honesty = context.getString(R.string.prompt_honesty),
         noteHeader = if (trimmedNote.isNotBlank())
             context.getString(R.string.prompt_note_header, trimmedNote)
+        else ""
+    )
+
+    override fun createReEvaluatePromptBundle(correctedDescription: String): PromptBundle = PromptBundle(
+        intro = context.getString(R.string.prompt_eval_intro),
+        formatIntro = context.getString(R.string.prompt_eval_format),
+        ampelMeaning = context.getString(R.string.prompt_eval_ampel_meaning),
+        exactlyOne = context.getString(R.string.prompt_eval_exactly_one),
+        responseLanguage = context.getString(R.string.prompt_eval_language),
+        recognized = context.getString(R.string.prompt_eval_recognized),
+        honesty = context.getString(R.string.prompt_honesty),
+        noteHeader = if (correctedDescription.isNotBlank())
+            context.getString(R.string.prompt_reeval_header, correctedDescription.trim())
         else ""
     )
 

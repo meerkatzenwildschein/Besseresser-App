@@ -6,6 +6,8 @@ import de.gurum.besseresser.data.AppDispatchers
 import de.gurum.besseresser.data.BackupSummary
 import de.gurum.besseresser.data.ImagePreprocessor
 import de.gurum.besseresser.data.PromptBundle
+import de.gurum.besseresser.model.AppJson
+import kotlinx.serialization.encodeToString
 import de.gurum.besseresser.model.DayFazit
 import de.gurum.besseresser.model.Evaluation
 import de.gurum.besseresser.model.GoalResult
@@ -254,6 +256,62 @@ class ViewModelCoverageTest {
         vm.updateRecognizedMeal("Neu erkannt")
         advanceUntilIdle()
         assertEquals("Neu erkannt", histRepo.getAll().find { it.id == entry.id }?.recognizedMeal)
+    }
+
+    @Test
+    fun `updateRecognizedMeal triggers re-evaluation via apiService and updates evaluation`() = runTest(testDispatcher) {
+        val histRepo = FakeHistoryRepository()
+        val setRepo = FakeSettingsRepository()
+        val newEval = Evaluation(
+            recognizedMeal = "Spaghetti Bolognese",
+            goalResults = listOf(GoalResult("Weniger Zucker", TrafficLight.GREEN, "Kein Zucker")),
+            summary = "Gute Pasta"
+        )
+        val api = FakeApiService(analyzeResult = Result.success(newEval))
+        val vm = MainViewModel(
+            apiService = api,
+            historyRepository = histRepo,
+            settingsRepository = setRepo,
+            imagePreprocessor = FakeImagePreprocessor(),
+            dispatchers = testDispatchers,
+            savedStateHandle = androidx.lifecycle.SavedStateHandle(mapOf(
+                "main_photo_uri" to "file:///test/photo.jpg",
+                "main_evaluation" to AppJson.encodeToString(Evaluation(recognizedMeal = "Pasta"))
+            ))
+        )
+
+        vm.updateRecognizedMeal("Spaghetti Bolognese")
+        advanceUntilIdle()
+
+        assertEquals("Spaghetti Bolognese", vm.uiState.value.evaluation?.recognizedMeal)
+        assertEquals("Gute Pasta", vm.uiState.value.evaluation?.summary)
+        assertEquals(TrafficLight.GREEN, vm.uiState.value.evaluation?.goalResults?.firstOrNull()?.rating)
+        assertFalse(vm.uiState.value.isBusy)
+    }
+
+    @Test
+    fun `updateRecognizedMeal when offline sets error message`() = runTest(testDispatcher) {
+        val histRepo = FakeHistoryRepository()
+        val setRepo = FakeSettingsRepository()
+        val vm = MainViewModel(
+            apiService = FakeApiService(),
+            historyRepository = histRepo,
+            settingsRepository = setRepo,
+            imagePreprocessor = FakeImagePreprocessor(),
+            dispatchers = testDispatchers,
+            networkChecker = { false },
+            savedStateHandle = androidx.lifecycle.SavedStateHandle(mapOf(
+                "main_photo_uri" to "file:///test/photo.jpg",
+                "main_evaluation" to AppJson.encodeToString(Evaluation(recognizedMeal = "Pasta"))
+            ))
+        )
+
+        vm.updateRecognizedMeal("Spaghetti Bolognese")
+        advanceUntilIdle()
+
+        assertNotNull(vm.uiState.value.error)
+        assertFalse(vm.uiState.value.isBusy)
+        assertEquals("Spaghetti Bolognese", vm.uiState.value.evaluation?.recognizedMeal)
     }
 
     @Test

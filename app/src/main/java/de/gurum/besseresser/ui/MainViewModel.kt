@@ -319,28 +319,111 @@ class MainViewModel(
         }
     }
 
-    fun updateRecognizedMeal(newText: String) {
+    fun updateRecognizedMeal(
+        newText: String,
+        settings: Settings? = null,
+        promptBundle: PromptBundle? = null
+    ) {
         val trimmed = newText.trim()
         val entryId = _uiState.value.savedEntryId
         val currentNote = _uiState.value.note.trim()
-        var updatedEv: Evaluation? = null
         savedStateHandle[KEY_SHOW_RECOGNIZED_EDIT] = false
-        _uiState.update { state ->
-            updatedEv = state.evaluation?.copy(recognizedMeal = trimmed)
-            state.copy(evaluation = updatedEv, showRecognizedEdit = false)
-        }
-        val evToSave = updatedEv
-        if (evToSave != null) {
-            savedStateHandle[KEY_EVALUATION] = AppJson.encodeToString(evToSave)
-        }
-        if (evToSave != null && currentNote.isNotBlank()) {
+        val updatedEv = _uiState.value.evaluation?.copy(recognizedMeal = trimmed) ?: Evaluation(recognizedMeal = trimmed)
+        savedStateHandle[KEY_EVALUATION] = AppJson.encodeToString(updatedEv)
+        _uiState.update { it.copy(evaluation = updatedEv, showRecognizedEdit = false) }
+
+        if (currentNote.isNotBlank()) {
             viewModelScope.launch {
-                settingsRepository.updateRecentNoteEvaluation(currentNote, evToSave)
+                settingsRepository.updateRecentNoteEvaluation(currentNote, updatedEv)
             }
         }
         if (entryId != null) {
             viewModelScope.launch {
                 historyRepository.updateRecognizedMeal(entryId, trimmed)
+            }
+        }
+
+        val uri = _uiState.value.photoPreviewUri
+        analyzeJob?.cancel()
+        analyzeJob = viewModelScope.launch {
+            val resolvedSettings = settings ?: settingsRepository.currentSettings()
+            if (!networkChecker.isInternetAvailable()) {
+                val msg = promptRepository?.noInternetCannotRateMessage()
+                    ?: "Keine Internetverbindung – KI-Bewertung ist aktuell nicht möglich."
+                _uiState.update {
+                    it.copy(
+                        isBusy = false,
+                        error = msg
+                    )
+                }
+                return@launch
+            }
+            _uiState.update { it.copy(isBusy = true, error = null) }
+
+            val photoUriToUse = if (entryId != null) {
+                val entry = historyRepository.getAll().find { it.id == entryId }
+                val f = entry?.let { historyRepository.photoFileOf(it) }
+                if (f != null && f.exists()) Uri.fromFile(f) else uri
+            } else {
+                uri
+            }
+
+            val dataUri = if (photoUriToUse != null) {
+                runCatching {
+                    withContext(dispatchers.io) { imagePreprocessor.prepareImageDataUri(photoUriToUse) }
+                }.getOrElse { e ->
+                    _uiState.update {
+                        it.copy(
+                            error = ErrorMapper.toUserMessage(e),
+                            isBusy = false
+                        )
+                    }
+                    return@launch
+                }
+            } else null
+
+            val resolvedPrompts = promptBundle
+                ?: promptRepository?.createReEvaluatePromptBundle(trimmed)
+                ?: promptRepository?.createAnalyzePromptBundle(trimmed)
+                ?: PromptBundle("", "", "", "", "", "", "")
+
+            val res = if (dataUri != null) {
+                apiService.analyze(dataUri, resolvedSettings, resolvedPrompts)
+            } else {
+                val textPrompt = promptRepository?.createAnalyzeTextPrompt(resolvedSettings.goals, trimmed)
+                if (textPrompt != null) {
+                    apiService.analyzeText(textPrompt, resolvedSettings)
+                } else {
+                    _uiState.update { it.copy(isBusy = false) }
+                    return@launch
+                }
+            }
+
+            res.onSuccess { ev ->
+                val resolvedMeal = trimmed.ifBlank { ev.recognizedMeal }
+                val finalEv = ev.copy(recognizedMeal = resolvedMeal)
+                if (currentNote.isNotBlank()) {
+                    settingsRepository.pushRecentNote(currentNote, finalEv)
+                }
+                savedStateHandle[KEY_EVALUATION] = AppJson.encodeToString(finalEv)
+                _uiState.update { it.copy(evaluation = finalEv, isBusy = false) }
+
+                if (entryId != null) {
+                    historyRepository.updateEvaluation(entryId, finalEv.goalResults, finalEv.summary)
+                    historyRepository.updateRecognizedMeal(entryId, resolvedMeal)
+                    val entry = historyRepository.getAll().find { it.id == entryId }
+                    if (entry != null) {
+                        historyRepository.deleteDayFazitForEntry(entry)
+                        historyRepository.deleteWeekFazitForEntry(entry)
+                    }
+                }
+            }.onFailure { e ->
+                _uiState.update {
+                    it.copy(
+                        error = ErrorMapper.toUserMessage(e),
+                        isBusy = false
+                    )
+                }
             }
         }
     }

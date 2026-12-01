@@ -55,6 +55,7 @@ internal fun MainReportView(
     reportShown: Boolean,
     menuOpen: Boolean,
     menuItemsEnabled: Boolean,
+    isBusy: Boolean = false,
     onMenuToggle: (Boolean) -> Unit,
     onOpenProfile: () -> Unit,
     onOpenHistory: () -> Unit,
@@ -107,6 +108,10 @@ internal fun MainReportView(
             ErrorBanner(msg)
         }
 
+        if (isBusy && evaluation != null) {
+            ReevalProgressBanner()
+        }
+
         val results = evaluation?.goalResults
         val evalScore = remember(results) {
             if (results.isNullOrEmpty()) -1
@@ -121,7 +126,7 @@ internal fun MainReportView(
                     summary = summary,
                     recognizedMeal = det,
                     note = note,
-                    onEditRecognizedMeal = { if (det.isNotBlank()) onEditRecognizedMeal() }
+                    onEditRecognizedMeal = onEditRecognizedMeal
                 )
             }
         }
