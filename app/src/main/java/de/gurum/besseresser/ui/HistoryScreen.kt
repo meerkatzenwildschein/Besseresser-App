@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.koin.androidx.compose.koinViewModel
 import java.io.File
+import java.time.LocalTime
 import de.gurum.besseresser.R
 import de.gurum.besseresser.model.HistoryEntry
 import de.gurum.besseresser.model.weekKeyOf
@@ -132,6 +133,7 @@ fun HistoryScreen(
             onDismiss = { viewModel.setAddDialogForDay(null) },
             onSelectWithPhoto = { targetDay ->
                 viewModel.setAddTargetDay(targetDay)
+                viewModel.setAddTargetTime(LocalTime.now())
                 viewModel.setAddDialogForDay(null)
                 viewModel.setShowAddCamera(true)
             },
@@ -173,6 +175,7 @@ fun HistoryScreen(
             onDismissText = { viewModel.setShowAddText(false) },
             onFallbackSystemCamera = {
                 val (_, uri) = viewModel.ensureAddCaptureFile()
+                viewModel.setAddTargetTime(LocalTime.now())
                 viewModel.setShowAddCamera(false)
                 addSystemCameraLauncher.launch(uri)
             },

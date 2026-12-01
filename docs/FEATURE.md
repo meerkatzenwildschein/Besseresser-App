@@ -224,8 +224,9 @@
   * ✍️ **Ohne Foto / Nur Text (`NacherfassenChoice.TEXT` / `AddMealNoPhotoScreen`):** Öffnet einen dedizierten Eingabebildschirm für reine Textbeschreibungen (z. B. *„Kantine: 200g Rindergulasch mit Spätzle und grünem Beilagensalat“*). Das Textfeld ist hierbei ein Pflichtfeld – die Senden-Schaltfläche wird reaktiv erst aktiv, sobald eine aussagekräftige Beschreibung eingegeben wurde.
 * **Präzise Zeitstempel-Steuerung & Uhrzeit-Auswahl (Time Picker):**
   * Die Erfassung startet unmittelbar mit der gewählten Erfassungsmodalität (Kamera-Sucher, Galerie-Auswahl oder Texteingabe).
-  * Enthält ein aus der Galerie importiertes Foto einen EXIF-Zeitstempel, wird dieser direkt ohne zusätzliche Dialogabfrage verwendet.
-  * Fehlt der EXIF-Zeitstempel (z. B. bei Screenshots, Text-Erfassung oder Kamera-Aufnahmen), öffnet sich beim Bestätigen der Mahlzeit (*Häkchen* / *Jetzt bewerten* / *An die KI senden*) der Material 3 `TimePickerDialog`, der standardmäßig mit der aktuellen Uhrzeit (`LocalTime.now()`) bzw. der vorigen Auswahl vorbelegt ist.
+  * Bei **Kamera-Aufnahmen („Mit Foto“)** wird die aktuelle Uhrzeit (`LocalTime.now()`) direkt ohne zusätzliche Dialogabfrage übernommen.
+  * Enthält ein **aus der Galerie importiertes Foto** einen EXIF-Zeitstempel, wird dieser direkt ohne zusätzliche Dialogabfrage verwendet.
+  * Fehlt der Zeitstempel (z. B. bei reinen **Texterfassungen („Ohne Foto“)** oder Galerie-Fotos ohne EXIF-Metadaten), öffnet sich beim Bestätigen der Mahlzeit (*An die KI senden* bzw. *Jetzt bewerten*) der Material 3 `TimePickerDialog`, der standardmäßig mit der aktuellen Uhrzeit (`LocalTime.now()`) bzw. der vorigen Auswahl vorbelegt ist.
   * Die gewählte Uhrzeit wird vollständig in den Eintrag übernommen und in der Historie, den Details und den Auswertungen zusammen mit dem dezenten Hinweis *„(nachträglich erfasst)“* dargestellt.
 * **Review- & Bewertungs-Overlay (`AddMealReviewScreen` & `AddMealNoPhotoScreen`):**
   * **Opakes Vollbild-Overlay:** Nacherfassungs- und Review-Screens besitzen einen vollständig deckenden Hintergrund, wodurch die darunterliegende Verlaufsliste visuell sauber verdeckt wird.

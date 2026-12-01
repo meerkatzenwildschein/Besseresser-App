@@ -256,7 +256,7 @@ fun BackdatedOverlays(
             },
             onFallbackSystemCamera = onFallbackSystemCamera,
             onConfirm = {
-                pendingSubmit = addPhotoUri to false
+                onSubmitBackdated(addPhotoUri, false, LocalTime.now())
             }
         )
     }
