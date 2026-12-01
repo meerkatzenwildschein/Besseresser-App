@@ -51,23 +51,15 @@ import de.gurum.besseresser.model.HistoryEntry
 import de.gurum.besseresser.model.TrafficLight
 import de.gurum.besseresser.model.WeightedGoal
 import de.gurum.besseresser.model.sortedByGoals
-
-const val DATE_FORMAT_PATTERN = "dd.MM.yyyy"
-const val TIME_FORMAT_PATTERN = "HH:mm"
-const val DATE_TIME_FORMAT_PATTERN = "$DATE_FORMAT_PATTERN $TIME_FORMAT_PATTERN"
-
-val DATE_FORMATTER: DateTimeFormatter = DateTimeFormatter.ofPattern(DATE_FORMAT_PATTERN)
-val TIME_FORMATTER: DateTimeFormatter = DateTimeFormatter.ofPattern(TIME_FORMAT_PATTERN)
-val DATE_TIME_FORMATTER: DateTimeFormatter = DateTimeFormatter.ofPattern(DATE_TIME_FORMAT_PATTERN)
-
-fun formatTime(dateMillis: Long): String =
-    Instant.ofEpochMilli(dateMillis).atZone(ZoneId.systemDefault()).format(TIME_FORMATTER)
-
-fun formatDate(dateMillis: Long): String =
-    Instant.ofEpochMilli(dateMillis).atZone(ZoneId.systemDefault()).format(DATE_FORMATTER)
-
-fun formatDateTime(dateMillis: Long): String =
-    Instant.ofEpochMilli(dateMillis).atZone(ZoneId.systemDefault()).format(DATE_TIME_FORMATTER)
+import de.gurum.besseresser.util.DATE_FORMATTER
+import de.gurum.besseresser.util.DATE_FORMAT_PATTERN
+import de.gurum.besseresser.util.DATE_TIME_FORMATTER
+import de.gurum.besseresser.util.DATE_TIME_FORMAT_PATTERN
+import de.gurum.besseresser.util.TIME_FORMATTER
+import de.gurum.besseresser.util.TIME_FORMAT_PATTERN
+import de.gurum.besseresser.util.formatDate
+import de.gurum.besseresser.util.formatDateTime
+import de.gurum.besseresser.util.formatTime
 
 /**
  * Kopfzeile einer Tagesgruppe: Datum links, Tagesfazit-Chip rechts (Zustandsmaschine);

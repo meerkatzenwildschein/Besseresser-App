@@ -79,6 +79,58 @@ fun retentionCutoffMillis(weeks: Int, today: LocalDate = LocalDate.now()): Long 
 
 // ----------------------------------------------------------------- Tagesfazit & Schlüssel
 
+const val FAZIT_AUTO_HOUR = 18
+
+/** Ein Kalendertag mit allen gespeicherten Bewertungen desselben Tages. */
+data class DayGroup(
+    val day: LocalDate,
+    val entries: List<HistoryEntry>
+)
+
+/** Nach Kalendertag gruppieren (absteigend); Einträge innerhalb der Gruppe nach sortOrder absteigend. */
+fun groupByDay(entries: List<HistoryEntry>): List<DayGroup> =
+    entries.groupBy {
+        Instant.ofEpochMilli(it.dateMillis).atZone(ZoneId.systemDefault()).toLocalDate()
+    }.map { (day, list) ->
+        DayGroup(day = day, entries = list.sortedByDescending { it.effectiveSortOrder })
+    }.sortedByDescending { it.day }
+
+fun isFazitOutdated(fazit: DayFazit, entries: List<HistoryEntry>): Boolean {
+    val ratedEntries = entries.filter { it.isRated }
+    if (fazit.entryIds.toSet() != ratedEntries.map { it.id }.toSet()) return true
+    return fazit.fingerprint.isNotBlank() && fazit.fingerprint != dayFingerprint(ratedEntries)
+}
+
+/** Ein Wochenfazit steht bereit (sichtbar & auto-generierbar), sobald der Sonntag der betreffenden
+ *  Woche 18:00 Uhr erreicht hat – also am Sonntag ab 18:00 Uhr SOWIE an allen darauffolgenden Tagen
+ *  (z. B. am Montag für die abgelaufene Vorwoche). */
+fun isWeekFazitDue(
+    weekKey: String,
+    nowDate: LocalDate = LocalDate.now(),
+    nowHour: Int = LocalTime.now().hour
+): Boolean {
+    val monday = weekMondayOfKey(weekKey) ?: return false
+    val sunday = monday.plusDays(6)
+    return when {
+        nowDate.isAfter(sunday) -> true
+        nowDate.isEqual(sunday) -> nowHour >= FAZIT_AUTO_HOUR
+        else -> false
+    }
+}
+
+/** Liefert den neuesten fälligen Wochen-Key (mit vorhandenen bewerteten Einträgen), z. B. am Montag die abgelaufene
+ *  Vorwoche oder am Sonntag ab 18:00 Uhr die laufende Woche. */
+fun latestDueWeekKey(
+    entries: List<HistoryEntry>,
+    nowDate: LocalDate = LocalDate.now(),
+    nowHour: Int = LocalTime.now().hour
+): String? = entries
+    .filter { it.isRated }
+    .map { weekKeyOf(it.dateMillis) }
+    .distinct()
+    .sortedDescending()
+    .firstOrNull { wk -> isWeekFazitDue(wk, nowDate, nowHour) }
+
 private val DAY_KEY_FORMAT = DateTimeFormatter.ofPattern("yyyyMMdd")
 
 fun dayKeyOf(millis: Long): String =

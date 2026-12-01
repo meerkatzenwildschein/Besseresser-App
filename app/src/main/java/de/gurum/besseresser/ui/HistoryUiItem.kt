@@ -2,22 +2,16 @@ package de.gurum.besseresser.ui
 
 import androidx.compose.runtime.Immutable
 import de.gurum.besseresser.model.DayFazit
+import de.gurum.besseresser.model.DayGroup
 import de.gurum.besseresser.model.HistoryEntry
 import de.gurum.besseresser.model.calendarWeekOfKey
-import de.gurum.besseresser.model.dayFingerprint
 import de.gurum.besseresser.model.dayKeyOf
+import de.gurum.besseresser.model.groupByDay
+import de.gurum.besseresser.model.isFazitOutdated
+import de.gurum.besseresser.model.isWeekFazitDue
 import de.gurum.besseresser.model.weekKeyOf
-import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
-import java.time.ZoneId
-
-/** Ein Kalendertag mit allen gespeicherten Bewertungen desselben Tages. */
-@Immutable
-data class DayGroup(
-    val day: LocalDate,
-    val entries: List<HistoryEntry>
-)
 
 /** Flaches UI-Item-Modell für die funktionale und nebeneffektfreie Darstellung in LazyColumn. */
 @Immutable
@@ -50,14 +44,6 @@ sealed interface HistoryUiItem {
         override val key: Long get() = entry.id
     }
 }
-
-/** Nach Kalendertag gruppieren (absteigend); Einträge innerhalb der Gruppe nach sortOrder absteigend. */
-fun groupByDay(entries: List<HistoryEntry>): List<DayGroup> =
-    entries.groupBy {
-        Instant.ofEpochMilli(it.dateMillis).atZone(ZoneId.systemDefault()).toLocalDate()
-    }.map { (day, list) ->
-        DayGroup(day = day, entries = list.sortedByDescending { it.effectiveSortOrder })
-    }.sortedByDescending { it.day }
 
 /** Erstellt eine flache, nebeneffektfreie Liste von UI-Elementen für die Historienliste mit vorberechneten Zuständen. */
 fun buildHistoryUiItems(

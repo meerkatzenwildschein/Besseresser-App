@@ -8,10 +8,10 @@ import de.gurum.besseresser.model.HistoryEntry
 import de.gurum.besseresser.model.Profile
 import de.gurum.besseresser.model.Settings
 import de.gurum.besseresser.model.weekKeyOf
-import de.gurum.besseresser.ui.groupByDay
-import de.gurum.besseresser.ui.isFazitOutdated
-import de.gurum.besseresser.ui.latestDueWeekKey
-import de.gurum.besseresser.ui.FAZIT_AUTO_HOUR
+import de.gurum.besseresser.model.groupByDay
+import de.gurum.besseresser.model.isFazitOutdated
+import de.gurum.besseresser.model.latestDueWeekKey
+import de.gurum.besseresser.model.FAZIT_AUTO_HOUR
 import java.time.LocalDate
 import java.time.LocalTime
 

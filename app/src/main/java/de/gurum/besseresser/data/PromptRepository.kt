@@ -8,8 +8,8 @@ import de.gurum.besseresser.model.Profile
 import de.gurum.besseresser.model.WeightedGoal
 import de.gurum.besseresser.model.calendarWeekOf
 import de.gurum.besseresser.model.toWeightedGoals
-import de.gurum.besseresser.ui.DATE_FORMATTER
-import de.gurum.besseresser.ui.formatTime
+import de.gurum.besseresser.util.DATE_FORMATTER
+import de.gurum.besseresser.util.formatTime
 import java.time.Instant
 import java.time.ZoneId
 import java.util.Locale
@@ -25,8 +25,8 @@ interface PromptRepository {
     fun dayFazitMealDescriptions(entriesOfDay: List<HistoryEntry>): List<String>
     fun weekFazitMealDescriptions(entriesOfWeek: List<HistoryEntry>): List<String>
     fun profileContextLine(profile: Profile): String?
-    fun noInternetSavedUnratedMessage(): String = "Keine Internetverbindung – ohne KI-Bewertung fortgefahren."
-    fun noInternetCannotRateMessage(): String = "Keine Internetverbindung – KI-Bewertung ist aktuell nicht möglich."
+    fun noInternetSavedUnratedMessage(): String
+    fun noInternetCannotRateMessage(): String
 }
 
 fun PromptRepository.createAnalyzeTextPrompt(goals: List<String>, description: String): String =
