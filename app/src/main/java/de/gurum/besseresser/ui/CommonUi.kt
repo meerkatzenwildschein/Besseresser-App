@@ -199,10 +199,9 @@ fun ReevalProgressBanner() {
 }
 
 /**
- * Zusammenfassungs-Block: 🧠 Gesamteindruck immer sichtbar; 🍽️ „Erkannt" und 📝 Anmerkung
- * eingeklappt hinter einem Toggle (der ganze Block antippbar = großes Touch-Ziel), Chevron
- * rotiert mit, animateContentSize animiert das Auf-/ Zuklappen. Nutzt Auswertung UND
- * Historie-Detail – bewusst identisch verhalten. Pencil an der 🍽️-Zeile (wenn onEditRecognizedMeal
+ * Zusammenfassungs-Block: 🧠 Gesamteindruck und 🍽️ „Erkannt" mit Stift-Icon zur Korrektur
+ * sind direkt sichtbar; 📝 Anmerkung optional ein-/ausklappbar.
+ * Nutzt Auswertung UND Historie-Detail – bewusst identisch verhalten. Pencil an der 🍽️-Zeile (wenn onEditRecognizedMeal
  * gesetzt) öffnet den RecognizedMealEditDialog – der recognizedMeal-Text ist userkorrigierbar.
  */
 @Composable
@@ -214,12 +213,12 @@ fun CollapsibleSummaryBlock(
     onShare: (() -> Unit)? = null
 ) {
     val showEditableRow = recognizedMeal.isNotBlank() || onEditRecognizedMeal != null
-    val extraCount = listOf(showEditableRow, note.isNotBlank()).count { it }
-    var expanded by remember(summary.isBlank()) { mutableStateOf(summary.isBlank()) }
+    val hasNote = note.isNotBlank()
+    var expanded by remember { mutableStateOf(false) }
     val chevron by animateFloatAsState(if (expanded) 180f else 0f, label = "chevron")
 
     Surface(
-        onClick = { if (extraCount > 0) expanded = !expanded },
+        onClick = { if (hasNote) expanded = !expanded },
         shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surfaceVariant,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
@@ -239,52 +238,37 @@ fun CollapsibleSummaryBlock(
                     color = MaterialTheme.colorScheme.onSurface
                 )
             }
-            if (expanded && extraCount > 0) {
+            if (showEditableRow) {
                 if (summary.isNotBlank()) {
-                    HorizontalDivider(
-                        modifier = Modifier.padding(vertical = 10.dp),
-                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                    Spacer(Modifier.height(10.dp))
+                }
+                val displayMeal = recognizedMeal.ifBlank {
+                    note.ifBlank { stringResource(R.string.dayfazit_line_none) }
+                }
+                RecognizedMealDetailCard(recognizedMeal = displayMeal, onEditRecognizedMeal = onEditRecognizedMeal)
+            }
+            if (expanded && hasNote) {
+                Spacer(Modifier.height(8.dp))
+                Surface(
+                    shape = RoundedCornerShape(10.dp),
+                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.7f),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        stringResource(R.string.history_note_prefix, note),
+                        fontSize = 13.sp,
+                        lineHeight = 18.sp,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)
                     )
                 }
-                SummaryDetailsContent(recognizedMeal = recognizedMeal, note = note, onEditRecognizedMeal = onEditRecognizedMeal)
             }
-            if (extraCount > 0 || onShare != null) {
+            if (hasNote || onShare != null) {
                 Spacer(Modifier.height(8.dp))
                 SummaryFooterRow(
                     expanded = expanded,
-                    extraCount = extraCount,
+                    extraCount = if (hasNote) 1 else 0,
                     chevronRotation = chevron,
                     onShare = onShare
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun SummaryDetailsContent(
-    recognizedMeal: String,
-    note: String,
-    onEditRecognizedMeal: (() -> Unit)?
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (recognizedMeal.isNotBlank() || onEditRecognizedMeal != null) {
-            val displayMeal = recognizedMeal.ifBlank {
-                note.ifBlank { stringResource(R.string.dayfazit_line_none) }
-            }
-            RecognizedMealDetailCard(recognizedMeal = displayMeal, onEditRecognizedMeal = onEditRecognizedMeal)
-        }
-        if (note.isNotBlank() && recognizedMeal.isNotBlank()) {
-            Surface(
-                shape = RoundedCornerShape(10.dp),
-                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.7f),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(
-                    stringResource(R.string.history_note_prefix, note),
-                    fontSize = 13.sp,
-                    lineHeight = 18.sp,
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)
                 )
             }
         }

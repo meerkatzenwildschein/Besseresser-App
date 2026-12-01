@@ -161,12 +161,12 @@
 
 ### 4.4 Strukturierter Zusammenfassungsblock (`CollapsibleSummaryBlock`)
 * **Gesamteindruck (🧠 `zusatz` / `summary`):** Synthese der Mahlzeit unter Berücksichtigung der individuellen Ziel-Wichtungen.
-* **Erkannte Speisen & Mengen (🍽️ `erkannt` / `recognizedMeal`):** Konkrete Auflistung der identifizierten Lebensmittel mit geschätzten Gewichts- oder Mengenangaben (z. B. *„ca. 250g Lachsfilet mit 150g Brokkoli und 100g Wildreis“*).
-* **Eingegebene Notiz (📝 `note`):** Zeigt die vom Nutzer mitgegebene Zusatznotiz an.
-* **Auf-/Zuklappbarkeit:** Für maximale Übersichtlichkeit auf kleineren Displays kann der Block ein- und ausgeklappt werden.
+* **Erkannte Speisen & Mengen (🍽️ `erkannt` / `recognizedMeal`):** Prominente Textbox zur direkten Anzeige der identifizierten Lebensmittel mit geschätzten Gewichts- oder Mengenangaben (z. B. *„ca. 250g Lachsfilet mit 150g Brokkoli und 100g Wildreis“*) inklusive Stift-Icon zur sofortigen Bearbeitung.
+* **Eingegebene Notiz (📝 `note`):** Zeigt die vom Nutzer mitgegebene Zusatznotiz an (optional ein-/ausklappbar).
+* **Direkte Sichtbarkeit & Auf-/Zuklappbarkeit:** Der Gesamteindruck und die Textbox mit dem erkannten Essen sind stets direkt sichtbar; ergänzende Details wie Zusatznotizen können bei Bedarf ein- und ausgeklappt werden.
 
-### 4.5 Nachträgliche Korrektur erkannter Speisen (`RecognizedMealEditDialog`)
-* **Stift-Icon zur Bearbeitung:** Hat die KI eine Zutat falsch erkannt (z. B. Tofu statt Hähnchen), kann der Nutzer auf das Stift-Symbol tippen und die Beschreibung korrigieren.
+### 4.5 Nachträgliche und direkte Korrektur erkannter Speisen (`RecognizedMealEditDialog`)
+* **Stift-Icon zur Bearbeitung:** Sowohl direkt nach der Fotoerfassung auf dem Startbildschirm (`MainReportView`) als auch in der Mahlzeiten-Detailansicht (`HistoryDetailScreen`) und bei der Nacherfassung mit Foto oder aus der Galerie über den Verlauf wird die identische Textbox für das erkannte Essen mit Bearbeitungs-Stift angezeigt. Hat die KI eine Zutat falsch erkannt (z. B. Tofu statt Hähnchen), kann der Nutzer auf das Stift-Symbol tippen und die Beschreibung sofort korrigieren.
 * **Sofortige Neubewertung:** Die App sendet einen optimierten Text-Reevaluierungs-Prompt an die KI, welche die Ampeln und Begründungen auf Basis der korrigierten Zutatenliste blitzschnell neu berechnet.
 
 ### 4.6 Behandlung unbewerteter Mahlzeiten
