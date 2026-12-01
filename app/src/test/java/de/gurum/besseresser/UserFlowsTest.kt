@@ -411,6 +411,75 @@ class UserFlowsTest {
     }
 
     @Test
+    fun `main flow - saveToHistory callback resets state so start screen is cleared on return`() = runTest(testDispatcher) {
+        val fakeCaptureManager = FakePhotoCaptureManager()
+        val histRepo = FakeHistoryRepository()
+        val vm = MainViewModel(
+            apiService = FakeApiService(),
+            historyRepository = histRepo,
+            settingsRepository = FakeSettingsRepository(),
+            imagePreprocessor = FakeImagePreprocessor(),
+            dispatchers = testDispatchers,
+            photoCaptureManager = fakeCaptureManager
+        )
+
+        val testUri = TestUri("content://de.gurum.besseresser.fileprovider/photos/temp2b.jpg")
+        vm.onPhotoTaken(testUri)
+        vm.setNote("Leckerer Salat")
+        vm.analyze(
+            Settings(baseUrl = "https://test.api", apiKey = "key", model = "m", goals = listOf("Ziel").toWeightedGoals()),
+            PromptBundle("", "", "", "", "", "", "", "")
+        )
+        advanceUntilIdle()
+        assertNotNull(vm.uiState.value.evaluation)
+
+        var callbackInvoked = false
+        vm.saveToHistory {
+            callbackInvoked = true
+            vm.reset()
+        }
+        advanceUntilIdle()
+
+        assertTrue(callbackInvoked)
+        assertEquals(1, histRepo.getAll().size)
+        // Verify start screen is clean / empty
+        assertNull(vm.uiState.value.evaluation)
+        assertNull(vm.uiState.value.photoPreviewUri)
+        assertEquals("", vm.uiState.value.note)
+        assertFalse(vm.uiState.value.savedToHistory)
+    }
+
+    @Test
+    fun `main flow - unsaved meal remains in state when navigating without saving`() = runTest(testDispatcher) {
+        val fakeCaptureManager = FakePhotoCaptureManager()
+        val histRepo = FakeHistoryRepository()
+        val vm = MainViewModel(
+            apiService = FakeApiService(),
+            historyRepository = histRepo,
+            settingsRepository = FakeSettingsRepository(),
+            imagePreprocessor = FakeImagePreprocessor(),
+            dispatchers = testDispatchers,
+            photoCaptureManager = fakeCaptureManager
+        )
+
+        val testUri = TestUri("content://de.gurum.besseresser.fileprovider/photos/temp2c.jpg")
+        vm.onPhotoTaken(testUri)
+        vm.setNote("Unsaved meal")
+        vm.analyze(
+            Settings(baseUrl = "https://test.api", apiKey = "key", model = "m", goals = listOf("Ziel").toWeightedGoals()),
+            PromptBundle("", "", "", "", "", "", "", "")
+        )
+        advanceUntilIdle()
+
+        // User navigates away to history (no saveToHistory/reset called)
+        // On return, state is preserved
+        assertNotNull(vm.uiState.value.evaluation)
+        assertEquals(testUri, vm.uiState.value.photoPreviewUri)
+        assertEquals("Unsaved meal", vm.uiState.value.note)
+        assertEquals(0, histRepo.getAll().size)
+    }
+
+    @Test
     fun `history flow - saveBackdatedEntry cleans up temporary capture file`() = runTest(testDispatcher) {
         val fakeCaptureManager = FakePhotoCaptureManager()
         val histRepo = FakeHistoryRepository()

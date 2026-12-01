@@ -83,7 +83,7 @@ fun MainScreen(
     }
 
     val lastGoaled = uiState.evaluation != null || uiState.savedToHistory || uiState.offlineNoRating
-    val navBlocked = uiState.isBusy || uiState.showCamera || uiState.showReview || (lastGoaled && !uiState.savedToHistory)
+    val navBlocked = uiState.isBusy || uiState.showCamera || uiState.showReview
 
     Box(
         modifier = Modifier
@@ -149,7 +149,7 @@ fun MainScreen(
             )
         } else {
             val reportShown = lastGoaled && (!uiState.evaluation?.goalResults.isNullOrEmpty() || uiState.offlineNoRating)
-            val menuEnabled = !uiState.isBusy && !uiState.showCamera && !uiState.showReview && !(lastGoaled && !uiState.savedToHistory)
+            val menuEnabled = !uiState.isBusy && !uiState.showCamera && !uiState.showReview
             MainReportView(
                 settings = settings,
                 evaluation = uiState.evaluation,
@@ -176,7 +176,10 @@ fun MainScreen(
                     }
                 },
                 onSaveToHistory = {
-                    viewModel.saveToHistory()
+                    viewModel.saveToHistory {
+                        viewModel.reset()
+                        onOpenHistory()
+                    }
                 },
                 onDiscard = { viewModel.reset() }
             )

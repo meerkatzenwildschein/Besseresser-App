@@ -174,7 +174,8 @@
 * **Nachbewerten-Aktion:** Ein Klick auf *„Jetzt bewerten“* stößt die KI-Analyse an und aktualisiert den Eintrag nahtlos.
 
 ### 4.7 Speicher- & Verwerfungs-Aktionen
-* **In den Verlauf speichern:** Übernimmt Foto, Bewertung, Score, Notiz und Zeitstempel dauerhaft in die lokale SQLite-Datenbank.
+* **In den Verlauf speichern:** Übernimmt Foto, Bewertung, Score, Notiz und Zeitstempel dauerhaft in die lokale SQLite-Datenbank, leert den Startbildschirm (Reset) und navigiert unmittelbar in die Verlaufsansicht. Kehrt der Nutzer später aus dem Verlauf zur Startseite zurück, ist diese sauber zurückgesetzt und für die nächste Mahlzeit bereit.
+* **Wechsel in den Verlauf ohne Speichern:** Wechselt der Nutzer ohne vorheriges Speichern in den Verlauf (z. B. über das Kalender-Icon in der Top-Bar, das Menü oder die Wischgeste), bleibt die erfasste Mahlzeit samt Foto, Notiz und Bewertung auf der Startseite vollständig erhalten.
 * **Ohne Speichern verwerfen:** Verwirft die aktuelle Aufnahme nach einer kurzen Sicherheitsabfrage und setzt das UI auf den Startzustand zurück.
 
 ---
@@ -347,7 +348,7 @@
 
 ### 9.2 Wischgesten-Steuerung (Swipe Navigation)
 * **Horizontale Wischgeste:** Auf dem Hauptbildschirm kann durch Wischen nach links direkt in den Verlauf gewechselt werden.
-* **Intelligente Wisch-Sperre:** Befindet sich der Nutzer in der Fotoaufnahme, bei der Notizeingabe oder in einem ungespeicherten Bewertungsergebnis, ist die Wischgeste deaktiviert, um versehentliches Verlassen zu verhindern.
+* **Intelligente Wisch-Sperre & Konsistenz:** Befindet sich der Nutzer in der aktiven Fotoaufnahme oder im Foto-Review, ist die Wischgeste deaktiviert, um versehentliches Verlassen zu verhindern. Bei vorliegender Bewertung kann der Verlauf gewischt oder aufgerufen werden – die ungespeicherte Mahlzeit bleibt dabei auf der Startseite erhalten. Nach dem Speichern wird die Startseite geleert und der Nutzer wechselt automatisch in den Verlauf.
 
 ### 9.3 Konsistente Zurück-Navigation (`BackHandler`)
 * **Deterministisches Back-Stack-Verhalten:**
