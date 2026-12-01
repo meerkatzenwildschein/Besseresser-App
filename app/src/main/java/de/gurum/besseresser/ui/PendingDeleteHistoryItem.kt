@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import de.gurum.besseresser.R
 import de.gurum.besseresser.model.HistoryEntry
+import de.gurum.besseresser.util.formatTime
 import java.io.File
 
 /**
@@ -106,10 +107,8 @@ fun PendingDeleteHistoryItem(
                 ) {
                     Text(
                         stringResource(R.string.history_deleted_label) + " · " +
-                            if (entry.backdated)
-                                stringResource(R.string.nacherfassen_label)
-                            else
-                                formatTime(entry.dateMillis),
+                            formatTime(entry.dateMillis) +
+                            if (entry.backdated) " (${stringResource(R.string.nacherfassen_label)})" else "",
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.error

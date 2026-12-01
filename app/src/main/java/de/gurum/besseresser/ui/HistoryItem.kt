@@ -65,6 +65,7 @@ import de.gurum.besseresser.model.HistoryEntry
 import de.gurum.besseresser.model.TrafficLight
 import de.gurum.besseresser.model.WeightedGoal
 import de.gurum.besseresser.model.withSortedGoalResults
+import de.gurum.besseresser.util.formatTime
 import java.io.File
 import kotlin.math.roundToInt
 
@@ -193,15 +194,19 @@ private fun HistoryItemHeader(
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Text(
-            if (entry.backdated)
-                stringResource(R.string.nacherfassen_label)
-            else
-                formatTime(entry.dateMillis),
-            fontSize = if (entry.backdated) 12.sp else 14.sp,
+            text = formatTime(entry.dateMillis),
+            fontSize = 14.sp,
             fontWeight = FontWeight.Bold,
-            fontStyle = if (entry.backdated) FontStyle.Italic else FontStyle.Normal,
             color = MaterialTheme.colorScheme.onSurface
         )
+        if (entry.backdated) {
+            Text(
+                text = "(${stringResource(R.string.nacherfassen_label)})",
+                fontSize = 11.5.sp,
+                fontStyle = FontStyle.Italic,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
         if (isUnrated) {
             Surface(
                 shape = RoundedCornerShape(50),

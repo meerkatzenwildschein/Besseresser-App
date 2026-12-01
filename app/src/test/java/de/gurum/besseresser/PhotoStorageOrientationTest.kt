@@ -66,4 +66,30 @@ class PhotoStorageOrientationTest {
         PhotoStorage.correctOrientationSync(dummyFile)
         assertTrue(dummyFile.exists())
     }
+
+    @Test
+    fun parseExifTimeString_parsesVariousFormatsCorrectly() {
+        // Standard EXIF format
+        val t1 = PhotoStorage.parseExifTimeString("2024:05:15 13:45:00")
+        org.junit.Assert.assertEquals(java.time.LocalTime.of(13, 45, 0), t1)
+
+        // ISO format with T
+        val t2 = PhotoStorage.parseExifTimeString("2024-05-15T08:30:15")
+        org.junit.Assert.assertEquals(java.time.LocalTime.of(8, 30, 15), t2)
+
+        // Without seconds
+        val t3 = PhotoStorage.parseExifTimeString("2024:05:15 19:20")
+        org.junit.Assert.assertEquals(java.time.LocalTime.of(19, 20, 0), t3)
+
+        // Invalid or corrupt strings
+        org.junit.Assert.assertNull(PhotoStorage.parseExifTimeString(""))
+        org.junit.Assert.assertNull(PhotoStorage.parseExifTimeString("invalid string"))
+        org.junit.Assert.assertNull(PhotoStorage.parseExifTimeString("2024:05:15"))
+    }
+
+    @Test
+    fun extractExifTime_handlesNonExistentFile() {
+        val nonExistent = File(tempFolder.root, "no_file.jpg")
+        org.junit.Assert.assertNull(PhotoStorage.extractExifTime(nonExistent))
+    }
 }

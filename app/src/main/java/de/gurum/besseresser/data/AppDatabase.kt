@@ -81,12 +81,7 @@ fun HistoryEntry.toEntity(): HistoryEntryEntity = HistoryEntryEntity(
     sortOrder = effectiveSortOrder
 )
 
-@Entity(
-    tableName = "day_fazits",
-    indices = [
-        Index(value = ["createdAt"])
-    ]
-)
+@Entity(tableName = "day_fazits")
 data class DayFazitEntity(
     @PrimaryKey
     val dayKey: String,
@@ -119,12 +114,7 @@ fun DayFazit.toEntity(): DayFazitEntity = DayFazitEntity(
     tipp = sanitizeTipp(tipp)
 )
 
-@Entity(
-    tableName = "week_fazits",
-    indices = [
-        Index(value = ["createdAt"])
-    ]
-)
+@Entity(tableName = "week_fazits")
 data class WeekFazitEntity(
     @PrimaryKey
     val weekKey: String,

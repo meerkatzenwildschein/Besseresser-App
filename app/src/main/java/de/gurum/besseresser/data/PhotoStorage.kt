@@ -9,6 +9,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.time.LocalTime
 import de.gurum.besseresser.model.HistoryEntry
 
 /**
@@ -141,6 +142,10 @@ class PhotoStorage(
                 else -> 0
             }
             if (degrees == 0) return@runCatching
+            val originalDateTime = exif.getAttribute(ExifInterface.TAG_DATETIME_ORIGINAL)
+            val originalDigitized = exif.getAttribute(ExifInterface.TAG_DATETIME_DIGITIZED)
+            val originalDateTimePlain = exif.getAttribute(ExifInterface.TAG_DATETIME)
+
             val bmp = BitmapFactory.decodeFile(file.absolutePath) ?: return@runCatching
             val matrix = Matrix().apply { postRotate(degrees.toFloat()) }
             val rotated = Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height, matrix, true)
@@ -149,8 +154,49 @@ class PhotoStorage(
             // EXIF auf "normal" zurücksetzen (Pixelsize ist jetzt richtig dargestellt)
             ExifInterface(file.absolutePath).apply {
                 setAttribute(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL.toString())
+                if (originalDateTime != null) setAttribute(ExifInterface.TAG_DATETIME_ORIGINAL, originalDateTime)
+                if (originalDigitized != null) setAttribute(ExifInterface.TAG_DATETIME_DIGITIZED, originalDigitized)
+                if (originalDateTimePlain != null) setAttribute(ExifInterface.TAG_DATETIME, originalDateTimePlain)
                 saveAttributes()
             }
         }
+
+        /**
+         * Liest den Zeitstempel (Uhrzeit) aus den EXIF-Metadaten einer Bilddatei aus.
+         * Prüft nacheinander TAG_DATETIME_ORIGINAL, TAG_DATETIME_DIGITIZED und TAG_DATETIME.
+         * Gibt null zurück, wenn kein gültiger Zeitstempel gefunden werden kann.
+         */
+        fun extractExifTime(file: File): LocalTime? = runCatching {
+            if (!file.exists() || file.length() == 0L) return@runCatching null
+            val exif = ExifInterface(file.absolutePath)
+            val dateStr = exif.getAttribute(ExifInterface.TAG_DATETIME_ORIGINAL)
+                ?: exif.getAttribute(ExifInterface.TAG_DATETIME_DIGITIZED)
+                ?: exif.getAttribute(ExifInterface.TAG_DATETIME)
+                ?: return@runCatching null
+            parseExifTimeString(dateStr)
+        }.getOrNull()
+
+        /**
+         * Parst einen EXIF-Datum/Uhrzeit-String (z.B. "2024:05:15 13:45:00" oder "2024-05-15T13:45:00") in [LocalTime].
+         */
+        fun parseExifTimeString(raw: String): LocalTime? = runCatching {
+            val trimmed = raw.trim()
+            val timePart = when {
+                ' ' in trimmed -> trimmed.substringAfter(' ')
+                'T' in trimmed -> trimmed.substringAfter('T')
+                else -> trimmed
+            }.trim()
+            val parts = timePart.split(':')
+            if (parts.size >= 2) {
+                val hour = parts[0].toIntOrNull() ?: return@runCatching null
+                val min = parts[1].toIntOrNull() ?: return@runCatching null
+                val sec = if (parts.size >= 3) {
+                    parts[2].takeWhile { it.isDigit() }.toIntOrNull() ?: 0
+                } else 0
+                if (hour in 0..23 && min in 0..59 && sec in 0..59) {
+                    LocalTime.of(hour, min, sec)
+                } else null
+            } else null
+        }.getOrNull()
     }
 }

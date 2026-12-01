@@ -881,6 +881,78 @@ class UserFlowsTest {
     }
 
     @Test
+    fun `backdated flow - text captured first then time chosen at submit and preserved in entry`() = runTest(testDispatcher) {
+        val histRepo = FakeHistoryRepository()
+        val setRepo = FakeSettingsRepository()
+        val apiService = FakeApiService(
+            analyzeTextResult = Result.success(Evaluation(recognizedMeal = "Gemüsesuppe", summary = "Sehr gesund"))
+        )
+        val vm = HistoryViewModel(
+            apiService = apiService,
+            historyRepository = histRepo,
+            settingsRepository = setRepo,
+            imagePreprocessor = FakeImagePreprocessor(),
+            dispatchers = testDispatchers
+        )
+
+        val targetDay = LocalDate.of(2026, 11, 25)
+        // Step 1: User selects day and mode "Without photo" - NO time asked yet
+        vm.setAddTargetDay(targetDay)
+        vm.setAddDialogForDay(null)
+        vm.setShowAddText(true)
+        assertNull(vm.uiState.value.addTargetTime)
+        assertTrue(vm.uiState.value.showAddText)
+
+        // Step 2: User writes text note
+        vm.setAddNote("Gemüsesuppe")
+
+        // Step 3: User hits submit -> now time is chosen (15:30) and submitted
+        val chosenTime = LocalTime.of(15, 30)
+        var pickedEntry: HistoryEntry? = null
+        vm.submitBackdated(
+            photoUri = null,
+            textOnly = true,
+            targetTime = chosenTime,
+            onPick = { pickedEntry = it }
+        )
+        advanceUntilIdle()
+
+        val entry = requireNotNull(pickedEntry)
+        assertTrue(entry.backdated)
+        val expectedMillis = targetDay.atTime(15, 30).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+        assertEquals(expectedMillis, entry.dateMillis)
+        assertEquals("Gemüsesuppe", entry.note)
+        assertEquals("Gemüsesuppe", entry.recognizedMeal)
+    }
+
+    @Test
+    fun `gallery flow without exif timestamp leaves addTargetTime null for manual prompt`() = runTest(testDispatcher) {
+        val captureFile = java.io.File("gallery_no_exif.jpg")
+        val captureUri = TestUri("content://de.gurum.besseresser.fileprovider/photos/gallery_no_exif.jpg")
+        val fakeCaptureManager = FakePhotoCaptureManager(
+            file = captureFile,
+            uri = captureUri
+        )
+        val vm = HistoryViewModel(
+            apiService = FakeApiService(),
+            historyRepository = FakeHistoryRepository(),
+            settingsRepository = FakeSettingsRepository(),
+            imagePreprocessor = FakeImagePreprocessor(),
+            dispatchers = testDispatchers,
+            photoCaptureManager = fakeCaptureManager
+        )
+
+        val targetDay = LocalDate.of(2026, 11, 26)
+        vm.setAddTargetDay(targetDay)
+        vm.onGalleryPhotoSelected(captureUri)
+
+        assertTrue(vm.uiState.value.showAddReview)
+        assertEquals(captureUri, vm.uiState.value.addPhotoUri)
+        // File without EXIF results in null addTargetTime, so UI prompts for time
+        assertNull(vm.uiState.value.addTargetTime)
+    }
+
+    @Test
     fun `backdated with photo flow - cancelAddPhotoCapture deletes temporary capture file and resets state`() = runTest(testDispatcher) {
         val captureFile = java.io.File("cancelled_backdated.jpg")
         val captureUri = TestUri("content://de.gurum.besseresser.fileprovider/photos/cancelled_backdated.jpg")

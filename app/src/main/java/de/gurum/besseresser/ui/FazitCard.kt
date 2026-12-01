@@ -315,7 +315,7 @@ fun WeekFazitRow(
 fun dayFazitmealDescriptions(ctx: Context, entriesOfDay: List<HistoryEntry>): List<String> =
     entriesOfDay.sortedBy { it.effectiveSortOrder }.map { e ->
         val time = if (e.backdated)
-            ctx.getString(R.string.nacherfassen_label)
+            "${formatTime(e.dateMillis)} (${ctx.getString(R.string.nacherfassen_label)})"
         else
             formatTime(e.dateMillis)
         val recog = e.recognizedMeal.ifBlank { ctx.getString(R.string.dayfazit_line_none) }

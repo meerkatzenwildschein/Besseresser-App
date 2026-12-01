@@ -8,6 +8,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -27,6 +28,7 @@ import de.gurum.besseresser.data.HistoryReorderUseCase
 import de.gurum.besseresser.data.ImagePreprocessor
 import de.gurum.besseresser.data.NetworkConnectivityChecker
 import de.gurum.besseresser.data.PhotoCaptureManager
+import de.gurum.besseresser.data.PhotoStorage
 import de.gurum.besseresser.data.TriggerAutoFazitUseCase
 import de.gurum.besseresser.data.UNDO_DELETE_DELAY_MS
 import de.gurum.besseresser.model.calendarWeekOfKey
@@ -44,7 +46,7 @@ import de.gurum.besseresser.model.Settings
 import de.gurum.besseresser.data.SettingsRepository
 import de.gurum.besseresser.model.WeightedGoal
 import de.gurum.besseresser.model.withSortedGoalResults
-import de.gurum.besseresser.ui.latestDueWeekKey
+import de.gurum.besseresser.model.latestDueWeekKey
 import de.gurum.besseresser.model.weekKeyOf
 
 class HistoryViewModel(
@@ -146,6 +148,8 @@ class HistoryViewModel(
                 )
                 val mergedWeekMap = if (validWf != null) validWeekMap + (targetWk to validWf) else validWeekMap
                 HistoryDataUpdate(sortedEntries, dayFazits, validWf, mergedWeekMap, settings.goals)
+            }.catch { e ->
+                android.util.Log.e("HistoryViewModel", "Error observing history data", e)
             }.collect { data ->
                 val nowDate = LocalDate.now()
                 val nowHour = LocalTime.now().hour
@@ -263,6 +267,8 @@ class HistoryViewModel(
         val copiedPair = photoCaptureManager?.copyToCaptureFile(uri)
         val file = copiedPair?.first
         val targetUri = copiedPair?.second ?: uri
+        val exifTime = file?.let { PhotoStorage.extractExifTime(it) }
+        setAddTargetTime(exifTime)
         savedStateHandle[KEY_SHOW_ADD_REVIEW] = true
         _uiState.update {
             it.copy(
@@ -324,14 +330,18 @@ class HistoryViewModel(
     fun submitBackdated(
         photoUri: Uri?,
         textOnly: Boolean = false,
+        targetTime: LocalTime? = null,
         onPick: (HistoryEntry) -> Unit = {}
     ) {
+        if (targetTime != null) {
+            setAddTargetTime(targetTime)
+        }
         val resolvedUri = if (textOnly) null else (photoUri ?: _uiState.value.addPhotoUri)
         val note = _uiState.value.addNote.trim()
         viewModelScope.launch {
             val settings = settingsRepository.currentSettings()
             val promptBundle = if (resolvedUri != null) promptRepository?.createAnalyzePromptBundle(note) else null
-            val textPrompt = if (textOnly) promptRepository?.createAnalyzeTextPrompt(settings.goals, note) else null
+            val textPrompt = if (textOnly) (promptRepository?.createAnalyzeTextPrompt(settings.goals, note) ?: note) else null
             submitBackdated(resolvedUri, settings, promptBundle, textPrompt, onPick)
         }
     }

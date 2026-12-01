@@ -130,23 +130,20 @@ fun HistoryScreen(
         NacherfassenChoiceDialog(
             day = uiState.addDialogForDay,
             onDismiss = { viewModel.setAddDialogForDay(null) },
-            onSelectWithPhoto = { targetDay, targetTime ->
+            onSelectWithPhoto = { targetDay ->
                 viewModel.setAddTargetDay(targetDay)
-                viewModel.setAddTargetTime(targetTime)
                 viewModel.setAddDialogForDay(null)
                 viewModel.setShowAddCamera(true)
             },
-            onSelectFromGallery = { targetDay, targetTime ->
+            onSelectFromGallery = { targetDay ->
                 viewModel.setAddTargetDay(targetDay)
-                viewModel.setAddTargetTime(targetTime)
                 viewModel.setAddDialogForDay(null)
                 addGalleryLauncher.launch(
                     PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
                 )
             },
-            onSelectWithoutPhoto = { targetDay, targetTime ->
+            onSelectWithoutPhoto = { targetDay ->
                 viewModel.setAddTargetDay(targetDay)
-                viewModel.setAddTargetTime(targetTime)
                 viewModel.setAddDialogForDay(null)
                 viewModel.setShowAddText(true)
             }
@@ -165,6 +162,7 @@ fun HistoryScreen(
             addPhotoUri = uiState.addPhotoUri,
             addNote = uiState.addNote,
             addTargetDay = uiState.addTargetDay,
+            initialTargetTime = uiState.addTargetTime,
             onNoteChange = { viewModel.setAddNote(it) },
             onDismissCamera = {
                 viewModel.cancelAddPhotoCapture()
@@ -178,12 +176,15 @@ fun HistoryScreen(
                 viewModel.setShowAddCamera(false)
                 addSystemCameraLauncher.launch(uri)
             },
-            onSubmitBackdated = { uri, textOnly ->
+            onSubmitBackdated = { uri, textOnly, chosenTime ->
+                viewModel.setAddTargetTime(chosenTime)
                 viewModel.setShowAddCamera(false)
                 viewModel.setShowAddReview(false)
+                viewModel.setShowAddText(false)
                 viewModel.submitBackdated(
                     photoUri = uri,
                     textOnly = textOnly,
+                    targetTime = chosenTime,
                     onPick = onPick
                 )
             }

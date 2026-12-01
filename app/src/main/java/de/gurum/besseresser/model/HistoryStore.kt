@@ -21,7 +21,7 @@ data class HistoryEntry(
     @SerialName("erkannt")
     val recognizedMeal: String = "",       // Was die KI auf dem Foto erkannt hat (inkl. Mengenangabe)
     @SerialName("nacherfasst")
-    val backdated: Boolean = false, // nachträglich erfasst (keine echte Uhrzeit bekannt)
+    val backdated: Boolean = false, // nachträglich erfasst
     @SerialName("sortOrder")
     val sortOrder: Long = dateMillis // Sortierposition (getrennt von dateMillis, damit die echte Uhrzeit beim Verschieben erhalten bleibt)
 ) {

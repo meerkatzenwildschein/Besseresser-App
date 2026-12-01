@@ -180,6 +180,7 @@ class RoomDatabaseAndViewModelTest {
         delegateMethod.isAccessible = true
         val openDelegate = delegateMethod.invoke(dbImpl) as androidx.room.RoomOpenDelegate
         assertEquals(4, openDelegate.version)
+        assertEquals("e8b8bb1f85bfa98232abd31ec53105e6", openDelegate.identityHash)
     }
 
     @Test

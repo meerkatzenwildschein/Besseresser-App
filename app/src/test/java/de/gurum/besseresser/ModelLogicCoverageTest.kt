@@ -282,6 +282,29 @@ class ModelLogicCoverageTest {
     }
 
     @Test
+    fun `computeChronologicalSortOrders correctly orders multiple backdated entries chronologically`() {
+        val day = java.time.LocalDate.of(2026, 12, 1)
+        val zone = java.time.ZoneId.systemDefault()
+        val lunchMillis = day.atTime(12, 30).atZone(zone).toInstant().toEpochMilli()
+        val dinnerMillis = day.atTime(19, 0).atZone(zone).toInstant().toEpochMilli()
+        val breakfastMillis = day.atTime(8, 0).atZone(zone).toInstant().toEpochMilli()
+
+        val lunchEntry = HistoryEntry(id = 1L, dateMillis = lunchMillis, sortOrder = lunchMillis, backdated = true)
+        val dinnerEntry = HistoryEntry(id = 2L, dateMillis = dinnerMillis, sortOrder = dinnerMillis, backdated = true)
+        val breakfastEntry = HistoryEntry(id = 3L, dateMillis = breakfastMillis, sortOrder = breakfastMillis, backdated = true)
+
+        var entries = listOf(lunchEntry)
+        entries = HistoryEntryLogic.computeChronologicalSortOrders(entries, breakfastEntry)
+        entries = HistoryEntryLogic.computeChronologicalSortOrders(entries, dinnerEntry)
+
+        val sorted = entries.sortedByDescending { it.effectiveSortOrder }
+        assertEquals(3, sorted.size)
+        assertEquals(dinnerEntry.id, sorted[0].id)
+        assertEquals(lunchEntry.id, sorted[1].id)
+        assertEquals(breakfastEntry.id, sorted[2].id)
+    }
+
+    @Test
     fun `HistoryEntry effectiveSortOrder falls back to dateMillis when sortOrder is 0`() {
         val entry = HistoryEntry(id = 1L, dateMillis = 99_000L, sortOrder = 0L)
         assertEquals(99_000L, entry.effectiveSortOrder)

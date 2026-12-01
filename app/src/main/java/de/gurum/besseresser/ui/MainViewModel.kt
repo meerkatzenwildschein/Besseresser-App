@@ -405,7 +405,7 @@ class MainViewModel(
         }
     }
 
-    private fun resolvePhotoUriForEntry(entryId: Long?, defaultUri: Uri?): Uri? {
+    private suspend fun resolvePhotoUriForEntry(entryId: Long?, defaultUri: Uri?): Uri? {
         if (entryId == null) return defaultUri
         val entry = historyRepository.getAll().find { it.id == entryId }
         val f = entry?.let { historyRepository.photoFileOf(it) }

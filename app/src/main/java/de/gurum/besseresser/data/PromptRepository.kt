@@ -95,7 +95,7 @@ class DefaultPromptRepository(
     override fun dayFazitMealDescriptions(entriesOfDay: List<HistoryEntry>): List<String> =
         entriesOfDay.filter { it.isRated }.sortedBy { it.effectiveSortOrder }.map { e ->
             val time = if (e.backdated)
-                context.getString(R.string.nacherfassen_label)
+                "${formatTime(e.dateMillis)} (${context.getString(R.string.nacherfassen_label)})"
             else
                 formatTime(e.dateMillis)
             val recog = e.recognizedMeal.ifBlank { context.getString(R.string.dayfazit_line_none) }

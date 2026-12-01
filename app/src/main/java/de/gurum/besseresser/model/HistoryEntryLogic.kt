@@ -47,8 +47,8 @@ object HistoryEntryLogic {
         if (existingDayEntries.isEmpty()) return listOf(newEntry)
         val ordered = existingDayEntries.sortedByDescending { it.effectiveSortOrder }.toMutableList()
 
-        val firstEarlierTimedIdx = ordered.indexOfFirst { !it.backdated && it.dateMillis <= newEntry.dateMillis }
-        val lastLaterTimedIdx = ordered.indexOfLast { !it.backdated && it.dateMillis > newEntry.dateMillis }
+        val firstEarlierTimedIdx = ordered.indexOfFirst { it.dateMillis <= newEntry.dateMillis }
+        val lastLaterTimedIdx = ordered.indexOfLast { it.dateMillis > newEntry.dateMillis }
         val insertIdx = when {
             firstEarlierTimedIdx != -1 -> firstEarlierTimedIdx
             lastLaterTimedIdx != -1 -> lastLaterTimedIdx + 1

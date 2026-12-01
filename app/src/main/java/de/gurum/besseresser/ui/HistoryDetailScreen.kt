@@ -67,6 +67,10 @@ import de.gurum.besseresser.data.PromptBuilder
 import de.gurum.besseresser.data.PromptBundle
 import de.gurum.besseresser.model.Settings
 import de.gurum.besseresser.model.sortedByGoals
+import de.gurum.besseresser.util.DATE_FORMATTER
+import de.gurum.besseresser.util.TIME_FORMATTER
+import de.gurum.besseresser.util.formatDate
+import de.gurum.besseresser.util.formatDateTime
 import org.koin.androidx.compose.koinViewModel
 import org.koin.core.parameter.parametersOf
 
@@ -270,7 +274,7 @@ fun HistoryDetailScreen(
     Column(modifier = Modifier.fillMaxSize()) {
         TopBarRow(
             title = if (entry.backdated)
-                formatDate(entry.dateMillis) + " · " + stringResource(R.string.nacherfassen_label)
+                formatDateTime(entry.dateMillis) + " · " + stringResource(R.string.nacherfassen_label)
             else
                 formatDateTime(entry.dateMillis),
             onBack = onBack,

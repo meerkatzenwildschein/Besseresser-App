@@ -116,164 +116,115 @@ enum class NacherfassenChoice {
     TEXT
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NacherfassenChoiceDialog(
     day: LocalDate?,
     onDismiss: () -> Unit,
-    onSelectWithPhoto: (LocalDate, LocalTime) -> Unit,
-    onSelectFromGallery: (LocalDate, LocalTime) -> Unit,
-    onSelectWithoutPhoto: (LocalDate, LocalTime) -> Unit
+    onSelectWithPhoto: (LocalDate) -> Unit,
+    onSelectFromGallery: (LocalDate) -> Unit,
+    onSelectWithoutPhoto: (LocalDate) -> Unit
 ) {
     day?.let { targetDay ->
-        var pendingChoice by remember(targetDay) { mutableStateOf<NacherfassenChoice?>(null) }
-
-        if (pendingChoice != null) {
-            val now = remember { LocalTime.now() }
-            val timePickerState = rememberTimePickerState(
-                initialHour = now.hour,
-                initialMinute = now.minute,
-                is24Hour = true
-            )
-            AlertDialog(
-                onDismissRequest = { pendingChoice = null },
-                title = {
+        AlertDialog(
+            onDismissRequest = onDismiss,
+            title = {
+                Text(
+                    stringResource(R.string.nacherfassen_title),
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
-                        stringResource(R.string.history_duplicate_pick_time_title),
-                        fontWeight = FontWeight.Bold
+                        stringResource(R.string.nacherfassen_text) + " (" +
+                            targetDay.format(DATE_FORMATTER) + ")",
+                        fontSize = 13.5.sp,
+                        lineHeight = 19.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                },
-                text = {
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        TimePicker(state = timePickerState)
-                    }
-                },
-                confirmButton = {
-                    TextButton(
+                    Spacer(Modifier.height(2.dp))
+                    Surface(
                         onClick = {
-                            val chosenTime = LocalTime.of(timePickerState.hour, timePickerState.minute)
-                            val choice = pendingChoice
-                            pendingChoice = null
-                            when (choice) {
-                                NacherfassenChoice.CAMERA -> onSelectWithPhoto(targetDay, chosenTime)
-                                NacherfassenChoice.GALLERY -> onSelectFromGallery(targetDay, chosenTime)
-                                NacherfassenChoice.TEXT, null -> onSelectWithoutPhoto(targetDay, chosenTime)
-                            }
-                        }
+                            onSelectWithPhoto(targetDay)
+                        },
+                        shape = RoundedCornerShape(14.dp),
+                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
+                        modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text(stringResource(R.string.profile_ok))
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp)
+                        ) {
+                            Text("📷", fontSize = 20.sp)
+                            Spacer(Modifier.width(12.dp))
+                            Text(
+                                stringResource(R.string.nacherfassen_with_photo),
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer
+                            )
+                        }
                     }
-                },
-                dismissButton = {
-                    TextButton(onClick = { pendingChoice = null }) {
-                        Text(stringResource(R.string.cancel))
+                    Surface(
+                        onClick = {
+                            onSelectFromGallery(targetDay)
+                        },
+                        shape = RoundedCornerShape(14.dp),
+                        color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.7f),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.35f)),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp)
+                        ) {
+                            Text("🖼️", fontSize = 20.sp)
+                            Spacer(Modifier.width(12.dp))
+                            Text(
+                                stringResource(R.string.nacherfassen_from_gallery),
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer
+                            )
+                        }
+                    }
+                    Surface(
+                        onClick = {
+                            onSelectWithoutPhoto(targetDay)
+                        },
+                        shape = RoundedCornerShape(14.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp)
+                        ) {
+                            Text("✍️", fontSize = 20.sp)
+                            Spacer(Modifier.width(12.dp))
+                            Text(
+                                stringResource(R.string.nacherfassen_without_photo),
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
                     }
                 }
-            )
-        } else {
-            AlertDialog(
-                onDismissRequest = onDismiss,
-                title = {
-                    Text(
-                        stringResource(R.string.nacherfassen_title),
-                        fontWeight = FontWeight.Bold
-                    )
-                },
-                text = {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text(
-                            stringResource(R.string.nacherfassen_text) + " (" +
-                                targetDay.format(DATE_FORMATTER) + ")",
-                            fontSize = 13.5.sp,
-                            lineHeight = 19.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Spacer(Modifier.height(2.dp))
-                        Surface(
-                            onClick = {
-                                pendingChoice = NacherfassenChoice.CAMERA
-                            },
-                            shape = RoundedCornerShape(14.dp),
-                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp)
-                            ) {
-                                Text("📷", fontSize = 20.sp)
-                                Spacer(Modifier.width(12.dp))
-                                Text(
-                                    stringResource(R.string.nacherfassen_with_photo),
-                                    fontSize = 15.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer
-                                )
-                            }
-                        }
-                        Surface(
-                            onClick = {
-                                pendingChoice = NacherfassenChoice.GALLERY
-                            },
-                            shape = RoundedCornerShape(14.dp),
-                            color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.7f),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.35f)),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp)
-                            ) {
-                                Text("🖼️", fontSize = 20.sp)
-                                Spacer(Modifier.width(12.dp))
-                                Text(
-                                    stringResource(R.string.nacherfassen_from_gallery),
-                                    fontSize = 15.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = MaterialTheme.colorScheme.onSecondaryContainer
-                                )
-                            }
-                        }
-                        Surface(
-                            onClick = {
-                                pendingChoice = NacherfassenChoice.TEXT
-                            },
-                            shape = RoundedCornerShape(14.dp),
-                            color = MaterialTheme.colorScheme.surfaceVariant,
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp)
-                            ) {
-                                Text("✍️", fontSize = 20.sp)
-                                Spacer(Modifier.width(12.dp))
-                                Text(
-                                    stringResource(R.string.nacherfassen_without_photo),
-                                    fontSize = 15.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                            }
-                        }
-                    }
-                },
-                confirmButton = { },
-                dismissButton = {
-                    TextButton(onClick = onDismiss) {
-                        Text(stringResource(R.string.cancel))
-                    }
+            },
+            confirmButton = { },
+            dismissButton = {
+                TextButton(onClick = onDismiss) {
+                    Text(stringResource(R.string.cancel))
                 }
-            )
-        }
+            }
+        )
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BackdatedOverlays(
     showCamera: Boolean,
@@ -284,25 +235,28 @@ fun BackdatedOverlays(
     addPhotoUri: Uri?,
     addNote: String,
     addTargetDay: LocalDate?,
+    initialTargetTime: LocalTime? = null,
     onNoteChange: (String) -> Unit,
     onDismissCamera: () -> Unit,
     onDismissReview: () -> Unit,
     onDismissText: () -> Unit,
     onFallbackSystemCamera: () -> Unit,
-    onSubmitBackdated: (photoUri: Uri?, textOnly: Boolean) -> Unit
+    onSubmitBackdated: (photoUri: Uri?, textOnly: Boolean, targetTime: LocalTime) -> Unit
 ) {
+    var pendingSubmit by remember { mutableStateOf<Pair<Uri?, Boolean>?>(null) }
+
     if (showCamera && addPhotoFile != null) {
         CameraCaptureScreen(
             outputFile = addPhotoFile,
             note = addNote,
             onNoteChange = onNoteChange,
-            onCancel = onDismissCamera,
+            onCancel = {
+                pendingSubmit = null
+                onDismissCamera()
+            },
             onFallbackSystemCamera = onFallbackSystemCamera,
             onConfirm = {
-                onSubmitBackdated(
-                    addPhotoUri,
-                    false
-                )
+                pendingSubmit = addPhotoUri to false
             }
         )
     }
@@ -311,14 +265,20 @@ fun BackdatedOverlays(
             photoUri = addPhotoUri,
             note = addNote,
             onNoteChange = onNoteChange,
-            onBack = onDismissReview,
+            onBack = {
+                pendingSubmit = null
+                onDismissReview()
+            },
             busy = showBusy,
             onRate = {
-                onSubmitBackdated(
-                    addPhotoUri,
-                    false
-                )
-            }
+                if (initialTargetTime != null) {
+                    onSubmitBackdated(addPhotoUri, false, initialTargetTime)
+                } else {
+                    pendingSubmit = addPhotoUri to false
+                }
+            },
+            targetDay = addTargetDay,
+            targetTime = initialTargetTime
         )
     }
     if (showText) {
@@ -326,13 +286,56 @@ fun BackdatedOverlays(
             day = addTargetDay,
             note = addNote,
             onNoteChange = onNoteChange,
-            onBack = onDismissText,
+            onBack = {
+                pendingSubmit = null
+                onDismissText()
+            },
             busy = showBusy,
             onSend = {
-                onSubmitBackdated(
-                    null,
-                    true
+                pendingSubmit = null to true
+            }
+        )
+    }
+
+    if (pendingSubmit != null) {
+        val now = remember(pendingSubmit) { initialTargetTime ?: LocalTime.now() }
+        val timePickerState = rememberTimePickerState(
+            initialHour = now.hour,
+            initialMinute = now.minute,
+            is24Hour = true
+        )
+        AlertDialog(
+            onDismissRequest = { pendingSubmit = null },
+            title = {
+                Text(
+                    stringResource(R.string.history_duplicate_pick_time_title),
+                    fontWeight = FontWeight.Bold
                 )
+            },
+            text = {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    TimePicker(state = timePickerState)
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        val chosenTime = LocalTime.of(timePickerState.hour, timePickerState.minute)
+                        val (uri, textOnly) = pendingSubmit ?: return@TextButton
+                        pendingSubmit = null
+                        onSubmitBackdated(uri, textOnly, chosenTime)
+                    }
+                ) {
+                    Text(stringResource(R.string.profile_ok))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingSubmit = null }) {
+                    Text(stringResource(R.string.cancel))
+                }
             }
         )
     }
@@ -348,7 +351,9 @@ fun AddMealReviewScreen(
     onNoteChange: (String) -> Unit,
     onBack: () -> Unit,
     busy: Boolean,
-    onRate: () -> Unit
+    onRate: () -> Unit,
+    targetDay: LocalDate? = null,
+    targetTime: LocalTime? = null
 ) {
     Box(
         modifier = Modifier
@@ -377,6 +382,36 @@ fun AddMealReviewScreen(
                         .fillMaxWidth()
                         .height(280.dp)
                 )
+            }
+            if (targetTime != null) {
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
+                    ) {
+                        Text("🕒", fontSize = 16.sp)
+                        Column {
+                            Text(
+                                text = String.format(java.util.Locale.getDefault(), "%02d:%02d", targetTime.hour, targetTime.minute) +
+                                    (targetDay?.format(DATE_FORMATTER)?.let { " · $it" } ?: ""),
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer
+                            )
+                            Text(
+                                text = stringResource(R.string.nacherfassen_exif_time),
+                                fontSize = 11.5.sp,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
+                            )
+                        }
+                    }
+                }
             }
             if (busy) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
             OutlinedTextField(
