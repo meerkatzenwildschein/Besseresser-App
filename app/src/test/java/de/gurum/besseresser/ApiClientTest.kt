@@ -470,17 +470,17 @@ class ApiClientTest {
             .addInterceptor(interceptor)
             .build()
 
-        val resp = OpenAiChatClient.postChat(
+        OpenAiChatClient.postChat(
             url = "https://api.openai.com/v1/chat/completions",
             apiKey = "test-key",
             body = buildJsonObject { put("model", "gpt-4o") },
             client = customClient
         )
 
-        assertNotNull(interceptedRequest)
-        assertEquals("Besseresser", interceptedRequest!!.header("X-Title"))
-        assertEquals("https://github.com/gurum/Besseresser-App", interceptedRequest!!.header("HTTP-Referer"))
-        assertEquals("Besseresser", interceptedRequest!!.header("User-Agent"))
+        val req = checkNotNull(interceptedRequest)
+        assertEquals("Besseresser", req.header("X-Title"))
+        assertEquals("https://github.com/gurum/Besseresser-App", req.header("HTTP-Referer"))
+        assertEquals("Besseresser", req.header("User-Agent"))
     }
 
     @Test
@@ -504,9 +504,9 @@ class ApiClientTest {
         val res = apiClient.fetchModels("https://api.openai.com/v1", "test-key")
         assertTrue(res.isSuccess)
 
-        assertNotNull(interceptedRequest)
-        assertEquals("Besseresser", interceptedRequest!!.header("X-Title"))
-        assertEquals("https://github.com/gurum/Besseresser-App", interceptedRequest!!.header("HTTP-Referer"))
-        assertEquals("Besseresser", interceptedRequest!!.header("User-Agent"))
+        val req = checkNotNull(interceptedRequest)
+        assertEquals("Besseresser", req.header("X-Title"))
+        assertEquals("https://github.com/gurum/Besseresser-App", req.header("HTTP-Referer"))
+        assertEquals("Besseresser", req.header("User-Agent"))
     }
 }

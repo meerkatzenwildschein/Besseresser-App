@@ -275,10 +275,10 @@ class ViewModelCoverageTest {
             imagePreprocessor = FakeImagePreprocessor(),
             dispatchers = testDispatchers,
             savedStateHandle = androidx.lifecycle.SavedStateHandle(mapOf(
-                "main_photo_uri" to "file:///test/photo.jpg",
                 "main_evaluation" to AppJson.encodeToString(Evaluation(recognizedMeal = "Pasta"))
             ))
         )
+        vm.onPhotoTaken(TestUri("file:///test/photo.jpg"))
 
         vm.updateRecognizedMeal("Spaghetti Bolognese")
         advanceUntilIdle()
@@ -301,10 +301,10 @@ class ViewModelCoverageTest {
             dispatchers = testDispatchers,
             networkChecker = { false },
             savedStateHandle = androidx.lifecycle.SavedStateHandle(mapOf(
-                "main_photo_uri" to "file:///test/photo.jpg",
                 "main_evaluation" to AppJson.encodeToString(Evaluation(recognizedMeal = "Pasta"))
             ))
         )
+        vm.onPhotoTaken(TestUri("file:///test/photo.jpg"))
 
         vm.updateRecognizedMeal("Spaghetti Bolognese")
         advanceUntilIdle()

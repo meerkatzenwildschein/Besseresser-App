@@ -191,7 +191,7 @@ class GoalSortingAndDisplayOrderTest {
         val settingsRepo = FakeSettingsRepository(initialSettings = initialSettings)
         val histRepo = FakeHistoryRepository()
 
-        val entry = histRepo.add(
+        histRepo.add(
             photoUri = null,
             ev = Evaluation(
                 goalResults = listOf(

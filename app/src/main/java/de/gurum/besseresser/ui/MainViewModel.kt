@@ -335,6 +335,21 @@ class MainViewModel(
         savedStateHandle[KEY_EVALUATION] = AppJson.encodeToString(updatedEv)
         _uiState.update { it.copy(evaluation = updatedEv, showRecognizedEdit = false) }
 
+        syncInitialMealUpdate(currentNote, updatedEv, entryId, trimmed)
+
+        val uri = _uiState.value.photoPreviewUri
+        analyzeJob?.cancel()
+        analyzeJob = viewModelScope.launch {
+            reEvaluateMeal(trimmed, settings, promptBundle, uri, entryId, currentNote)
+        }
+    }
+
+    private fun syncInitialMealUpdate(
+        currentNote: String,
+        updatedEv: Evaluation,
+        entryId: Long?,
+        trimmed: String
+    ) {
         if (currentNote.isNotBlank()) {
             viewModelScope.launch {
                 settingsRepository.updateRecentNoteEvaluation(currentNote, updatedEv)
@@ -345,88 +360,100 @@ class MainViewModel(
                 historyRepository.updateRecognizedMeal(entryId, trimmed)
             }
         }
+    }
 
-        val uri = _uiState.value.photoPreviewUri
-        analyzeJob?.cancel()
-        analyzeJob = viewModelScope.launch {
-            val resolvedSettings = settings ?: settingsRepository.currentSettings()
-            if (!networkChecker.isInternetAvailable()) {
-                val msg = promptRepository?.noInternetCannotRateMessage()
-                    ?: "Keine Internetverbindung – KI-Bewertung ist aktuell nicht möglich."
-                _uiState.update {
-                    it.copy(
-                        isBusy = false,
-                        error = msg
-                    )
-                }
-                return@launch
+    private suspend fun reEvaluateMeal(
+        trimmed: String,
+        settings: Settings?,
+        promptBundle: PromptBundle?,
+        uri: Uri?,
+        entryId: Long?,
+        currentNote: String
+    ) {
+        val resolvedSettings = settings ?: settingsRepository.currentSettings()
+        if (!networkChecker.isInternetAvailable()) {
+            val msg = promptRepository?.noInternetCannotRateMessage()
+                ?: "Keine Internetverbindung – KI-Bewertung ist aktuell nicht möglich."
+            _uiState.update { it.copy(isBusy = false, error = msg) }
+            return
+        }
+        _uiState.update { it.copy(isBusy = true, error = null) }
+
+        val photoUriToUse = resolvePhotoUriForEntry(entryId, uri)
+        val dataUriResult = prepareDataUri(photoUriToUse)
+        if (dataUriResult.isFailure) {
+            _uiState.update {
+                it.copy(
+                    error = ErrorMapper.toUserMessage(dataUriResult.exceptionOrNull() ?: Exception()),
+                    isBusy = false
+                )
             }
-            _uiState.update { it.copy(isBusy = true, error = null) }
+            return
+        }
+        val dataUri = dataUriResult.getOrNull()
 
-            val photoUriToUse = if (entryId != null) {
-                val entry = historyRepository.getAll().find { it.id == entryId }
-                val f = entry?.let { historyRepository.photoFileOf(it) }
-                if (f != null && f.exists()) Uri.fromFile(f) else uri
-            } else {
-                uri
-            }
+        val res = executeReEvaluationRequest(trimmed, resolvedSettings, promptBundle, dataUri)
+        if (res == null) {
+            _uiState.update { it.copy(isBusy = false) }
+            return
+        }
 
-            val dataUri = if (photoUriToUse != null) {
-                runCatching {
-                    withContext(dispatchers.io) { imagePreprocessor.prepareImageDataUri(photoUriToUse) }
-                }.getOrElse { e ->
-                    _uiState.update {
-                        it.copy(
-                            error = ErrorMapper.toUserMessage(e),
-                            isBusy = false
-                        )
-                    }
-                    return@launch
-                }
-            } else null
+        res.onSuccess { ev ->
+            applyReEvaluationSuccess(trimmed, ev, currentNote, entryId)
+        }.onFailure { e ->
+            _uiState.update { it.copy(error = ErrorMapper.toUserMessage(e), isBusy = false) }
+        }
+    }
 
+    private fun resolvePhotoUriForEntry(entryId: Long?, defaultUri: Uri?): Uri? {
+        if (entryId == null) return defaultUri
+        val entry = historyRepository.getAll().find { it.id == entryId }
+        val f = entry?.let { historyRepository.photoFileOf(it) }
+        return if (f != null && f.exists()) Uri.fromFile(f) else defaultUri
+    }
+
+    private suspend fun prepareDataUri(photoUri: Uri?): Result<String?> = runCatching {
+        photoUri?.let { withContext(dispatchers.io) { imagePreprocessor.prepareImageDataUri(it) } }
+    }
+
+    private suspend fun executeReEvaluationRequest(
+        trimmed: String,
+        settings: Settings,
+        promptBundle: PromptBundle?,
+        dataUri: String?
+    ): Result<Evaluation>? {
+        if (dataUri != null) {
             val resolvedPrompts = promptBundle
                 ?: promptRepository?.createReEvaluatePromptBundle(trimmed)
                 ?: promptRepository?.createAnalyzePromptBundle(trimmed)
                 ?: PromptBundle("", "", "", "", "", "", "")
+            return apiService.analyze(dataUri, settings, resolvedPrompts)
+        }
+        val textPrompt = promptRepository?.createAnalyzeTextPrompt(settings.goals, trimmed) ?: return null
+        return apiService.analyzeText(textPrompt, settings)
+    }
 
-            val res = if (dataUri != null) {
-                apiService.analyze(dataUri, resolvedSettings, resolvedPrompts)
-            } else {
-                val textPrompt = promptRepository?.createAnalyzeTextPrompt(resolvedSettings.goals, trimmed)
-                if (textPrompt != null) {
-                    apiService.analyzeText(textPrompt, resolvedSettings)
-                } else {
-                    _uiState.update { it.copy(isBusy = false) }
-                    return@launch
-                }
-            }
+    private suspend fun applyReEvaluationSuccess(
+        trimmed: String,
+        ev: Evaluation,
+        currentNote: String,
+        entryId: Long?
+    ) {
+        val resolvedMeal = trimmed.ifBlank { ev.recognizedMeal }
+        val finalEv = ev.copy(recognizedMeal = resolvedMeal)
+        if (currentNote.isNotBlank()) {
+            settingsRepository.pushRecentNote(currentNote, finalEv)
+        }
+        savedStateHandle[KEY_EVALUATION] = AppJson.encodeToString(finalEv)
+        _uiState.update { it.copy(evaluation = finalEv, isBusy = false) }
 
-            res.onSuccess { ev ->
-                val resolvedMeal = trimmed.ifBlank { ev.recognizedMeal }
-                val finalEv = ev.copy(recognizedMeal = resolvedMeal)
-                if (currentNote.isNotBlank()) {
-                    settingsRepository.pushRecentNote(currentNote, finalEv)
-                }
-                savedStateHandle[KEY_EVALUATION] = AppJson.encodeToString(finalEv)
-                _uiState.update { it.copy(evaluation = finalEv, isBusy = false) }
-
-                if (entryId != null) {
-                    historyRepository.updateEvaluation(entryId, finalEv.goalResults, finalEv.summary)
-                    historyRepository.updateRecognizedMeal(entryId, resolvedMeal)
-                    val entry = historyRepository.getAll().find { it.id == entryId }
-                    if (entry != null) {
-                        historyRepository.deleteDayFazitForEntry(entry)
-                        historyRepository.deleteWeekFazitForEntry(entry)
-                    }
-                }
-            }.onFailure { e ->
-                _uiState.update {
-                    it.copy(
-                        error = ErrorMapper.toUserMessage(e),
-                        isBusy = false
-                    )
-                }
+        if (entryId != null) {
+            historyRepository.updateEvaluation(entryId, finalEv.goalResults, finalEv.summary)
+            historyRepository.updateRecognizedMeal(entryId, resolvedMeal)
+            val entry = historyRepository.getAll().find { it.id == entryId }
+            if (entry != null) {
+                historyRepository.deleteDayFazitForEntry(entry)
+                historyRepository.deleteWeekFazitForEntry(entry)
             }
         }
     }
