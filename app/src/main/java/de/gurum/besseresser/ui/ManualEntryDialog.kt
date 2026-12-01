@@ -62,11 +62,13 @@ import de.gurum.besseresser.data.BesseresserApiService
 import de.gurum.besseresser.data.PromptBuilder
 import de.gurum.besseresser.data.PromptBundle
 import de.gurum.besseresser.model.Settings
+import de.gurum.besseresser.util.DATE_FORMATTER
 
 @Composable
-fun BackdatedBusyDialog() {
+fun BackdatedBusyDialog(modifier: Modifier = Modifier) {
     androidx.compose.ui.window.Dialog(onDismissRequest = { /* läuft, nicht abbrechen */ }) {
         Surface(
+            modifier = modifier,
             shape = RoundedCornerShape(26.dp),
             color = MaterialTheme.colorScheme.surface,
             tonalElevation = 8.dp,
