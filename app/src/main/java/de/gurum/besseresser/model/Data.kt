@@ -268,7 +268,9 @@ data class Settings(
     val goalsWereSplit: Boolean = false,
     // Historien-Begrenzung: Einträge (inkl. Tages-/Wochenfazits & Fotos) werden nach so vielen
     // Wochen automatisch gelöscht. 0 = automatisches Löschen deaktiviert.
-    val retentionWeeks: Int = DEFAULT_RETENTION_WEEKS
+    val retentionWeeks: Int = DEFAULT_RETENTION_WEEKS,
+    // Wenn true, werden nach Ablauf der Vorhaltezeit nur die Fotos gelöscht; Einträge bleiben im Verlauf.
+    val retentionPhotosOnly: Boolean = DEFAULT_RETENTION_PHOTOS_ONLY
 ) {
     val isComplete: Boolean
         get() = baseUrl.isNotBlank() && apiKey.isNotBlank() && model.isNotBlank() && goals.isNotEmpty()
@@ -278,6 +280,7 @@ data class Settings(
     companion object {
         const val DEFAULT_MODEL = "gpt-4o-mini"
         const val DEFAULT_RETENTION_WEEKS = 8
+        const val DEFAULT_RETENTION_PHOTOS_ONLY = true
     }
 }
 
@@ -313,4 +316,49 @@ data class Evaluation(
 
     fun matchesWeightedGoals(goals: List<WeightedGoal>): Boolean =
         matchesGoals(goals.map { it.text })
+}
+
+/**
+ * Sortiert eine Liste von [GoalResult] nach der Reihenfolge der konfigurierten [configuredGoals].
+ * Ziele, die in [configuredGoals] vorkommen, werden in deren Reihenfolge einsortiert (Case-Insensitive).
+ * Ziele, die nicht in [configuredGoals] enthalten sind, werden am Ende angehängt (unter Beibehaltung ihrer relativen Reihenfolge).
+ */
+fun List<GoalResult>.sortedByGoals(configuredGoals: List<WeightedGoal>): List<GoalResult> {
+    if (isEmpty()) return this
+    val cleaned = map { gr ->
+        val t = gr.tipp?.trim()?.takeIf { !it.equals("null", ignoreCase = true) && !it.equals("none", ignoreCase = true) && it.isNotBlank() }
+        if (t != gr.tipp) gr.copy(tipp = t) else gr
+    }
+    if (configuredGoals.isEmpty()) return cleaned
+    val orderMap = configuredGoals.mapIndexed { index, g ->
+        g.text.trim().lowercase() to index
+    }.toMap()
+    return cleaned.sortedWith(compareBy {
+        orderMap[it.goal.trim().lowercase()] ?: Int.MAX_VALUE
+    })
+}
+
+fun List<GoalResult>.sortedByGoalTexts(configuredGoals: List<String>): List<GoalResult> {
+    if (isEmpty()) return this
+    val cleaned = map { gr ->
+        val t = gr.tipp?.trim()?.takeIf { !it.equals("null", ignoreCase = true) && !it.equals("none", ignoreCase = true) && it.isNotBlank() }
+        if (t != gr.tipp) gr.copy(tipp = t) else gr
+    }
+    if (configuredGoals.isEmpty()) return cleaned
+    val orderMap = configuredGoals.mapIndexed { index, g ->
+        g.trim().lowercase() to index
+    }.toMap()
+    return cleaned.sortedWith(compareBy {
+        orderMap[it.goal.trim().lowercase()] ?: Int.MAX_VALUE
+    })
+}
+
+fun Evaluation.withSortedGoalResults(configuredGoals: List<WeightedGoal>): Evaluation {
+    if (configuredGoals.isEmpty() || goalResults.isEmpty()) return this
+    return copy(goalResults = goalResults.sortedByGoals(configuredGoals))
+}
+
+fun Evaluation.withSortedGoalResultsByTexts(configuredGoals: List<String>): Evaluation {
+    if (configuredGoals.isEmpty() || goalResults.isEmpty()) return this
+    return copy(goalResults = goalResults.sortedByGoalTexts(configuredGoals))
 }

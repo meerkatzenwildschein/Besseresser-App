@@ -120,6 +120,9 @@ class DefaultChatCompletionClient(
             .post(requestBody)
             .header("Content-Type", "application/json")
             .header("Authorization", "Bearer ${apiKey.trim()}")
+            .header("HTTP-Referer", OpenAiChatClient.APP_REFERER)
+            .header("X-Title", OpenAiChatClient.APP_TITLE)
+            .header("User-Agent", OpenAiChatClient.APP_TITLE)
             .build()
 
         val effectiveClient = client ?: defaultClient ?: OpenAiChatClient.defaultOkHttpClient
@@ -187,6 +190,8 @@ class DefaultChatCompletionClient(
 object OpenAiChatClient : ChatCompletionClient by DefaultChatCompletionClient() {
 
     const val BOOSTED_MAX_TOKENS = 16384
+    const val APP_TITLE = "Besseresser"
+    const val APP_REFERER = "https://github.com/gurum/Besseresser-App"
 
     val defaultOkHttpClient: OkHttpClient by lazy {
         OkHttpClient.Builder()

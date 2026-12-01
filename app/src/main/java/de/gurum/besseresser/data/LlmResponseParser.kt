@@ -6,6 +6,7 @@ import de.gurum.besseresser.model.GoalResult
 import de.gurum.besseresser.model.TrafficLight
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
@@ -28,7 +29,12 @@ object LlmResponseParser {
     private val AMP_KEYS = listOf("ampel", "ampelfarbe", "farbe", "color", "status", "rating", "trafficlight")
     private val ZIEL_KEYS = listOf("ziel", "goal", "zielname", "name", "thema", "title")
     private val BEG_KEYS = listOf("begruendung", "reason", "erklaerung", "beschreibung", "kommentar", "text", "note")
-    private val TIPP_KEYS = listOf("tipp", "tip", "hinweis", "optimierung", "suggestion", "advice", "verbesserung", "action", "empfehlung")
+    private val TIPP_KEYS = listOf(
+        "tipp", "tipps", "tip", "tips", "hinweis", "hinweise",
+        "optimierung", "optimierungen", "suggestion", "suggestions",
+        "advice", "verbesserung", "verbesserungen", "vorschlag", "vorschlaege",
+        "verbesserungsvorschlag", "verbesserungsvorschlaege", "action", "empfehlung", "empfehlungen"
+    )
     private val RESULT_ARRAY_KEYS = listOf("bewertung", "bewertungen", "results", "ampeln", "ratings", "ziele", "goals")
 
     private val RECOGNIZED_MEAL_INTRO_PATTERNS = listOf(
@@ -246,8 +252,12 @@ object LlmResponseParser {
         for ((k, v) in item) {
             val norm = k.lowercase().replace("_", "").replace("-", "")
             if (keys.contains(norm)) {
+                if (v is JsonNull) continue
                 val s = v.jsonPrimitive.contentOrNull ?: v.toString()
-                if (s.isNotBlank()) return s
+                val trimmed = s.trim()
+                if (trimmed.isNotBlank() && !trimmed.equals("null", ignoreCase = true) && !trimmed.equals("none", ignoreCase = true)) {
+                    return trimmed
+                }
             }
         }
         return ""
@@ -255,8 +265,15 @@ object LlmResponseParser {
 
     fun pickString(item: JsonObject, keys: List<String>): String {
         for (k in keys) {
-            val v = item[k]?.jsonPrimitive?.contentOrNull
-            if (!v.isNullOrBlank()) return v
+            val elem = item[k] ?: continue
+            if (elem is JsonNull) continue
+            val v = elem.jsonPrimitive.contentOrNull
+            if (!v.isNullOrBlank()) {
+                val trimmed = v.trim()
+                if (!trimmed.equals("null", ignoreCase = true) && !trimmed.equals("none", ignoreCase = true)) {
+                    return trimmed
+                }
+            }
         }
         return ""
     }

@@ -179,7 +179,7 @@ class RoomDatabaseAndViewModelTest {
         val delegateMethod = AppDatabase_Impl::class.java.getDeclaredMethod("createOpenDelegate")
         delegateMethod.isAccessible = true
         val openDelegate = delegateMethod.invoke(dbImpl) as androidx.room.RoomOpenDelegate
-        assertEquals(3, openDelegate.version)
+        assertEquals(4, openDelegate.version)
     }
 
     @Test
@@ -218,6 +218,25 @@ class RoomDatabaseAndViewModelTest {
 
         assertTrue(executedSql.any { it.contains("index_history_entries_dateMillis") && it.contains("dateMillis") })
         assertTrue(executedSql.any { it.contains("index_history_entries_sortOrder") && it.contains("sortOrder") })
+    }
+
+    @Test
+    fun testMigration3to4AddsTippColumn() {
+        val executedSql = mutableListOf<String>()
+        val fakeDb = java.lang.reflect.Proxy.newProxyInstance(
+            SupportSQLiteDatabase::class.java.classLoader,
+            arrayOf(SupportSQLiteDatabase::class.java)
+        ) { _, method, args ->
+            if (method.name == "execSQL" && args != null && args.isNotEmpty()) {
+                executedSql.add(args[0] as String)
+            }
+            null
+        } as SupportSQLiteDatabase
+
+        AppDatabase.MIGRATION_3_4.migrate(fakeDb)
+
+        assertTrue(executedSql.any { it.contains("ALTER TABLE day_fazits ADD COLUMN tipp TEXT") })
+        assertTrue(executedSql.any { it.contains("ALTER TABLE week_fazits ADD COLUMN tipp TEXT") })
     }
 
     @Test
@@ -631,6 +650,7 @@ class RoomDatabaseAndViewModelTest {
         viewModel1.setModel("claude-3-5-sonnet")
         viewModel1.setGoals("Mehr Wasser trinken\nKein Zucker")
         viewModel1.setRetentionWeeks("24")
+        viewModel1.setRetentionPhotosOnly(false)
         viewModel1.setShowModels(true)
         viewModel1.setShowProviders(true)
         viewModel1.setShowSplit(true)
@@ -651,6 +671,7 @@ class RoomDatabaseAndViewModelTest {
         assertEquals(listOf("Mehr Wasser trinken", "Kein Zucker").toWeightedGoals(), stateAfterRecreate.goals)
         assertTrue(stateAfterRecreate.goalsDirty)
         assertEquals("24", stateAfterRecreate.retentionWeeks)
+        assertFalse(stateAfterRecreate.retentionPhotosOnly)
         assertTrue(stateAfterRecreate.showModels)
         assertTrue(stateAfterRecreate.showProviders)
         assertTrue(stateAfterRecreate.showSplit)

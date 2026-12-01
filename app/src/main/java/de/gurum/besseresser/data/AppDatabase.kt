@@ -25,6 +25,17 @@ import de.gurum.besseresser.model.TrafficLight
 
 // ----------------------------------------------------------------- Room Entities
 
+private fun sanitizeTipp(raw: String?): String? =
+    raw?.trim()?.takeIf {
+        it.isNotBlank() && !it.equals("null", ignoreCase = true) && !it.equals("none", ignoreCase = true)
+    }
+
+private fun sanitizeGoalResults(list: List<GoalResult>): List<GoalResult> =
+    list.map { gr ->
+        val clean = sanitizeTipp(gr.tipp)
+        if (clean != gr.tipp) gr.copy(tipp = clean) else gr
+    }
+
 @Entity(
     tableName = "history_entries",
     indices = [
@@ -49,7 +60,7 @@ data class HistoryEntryEntity(
         id = id,
         dateMillis = dateMillis,
         photoFile = photoFile,
-        goalResults = goalResults,
+        goalResults = sanitizeGoalResults(goalResults),
         summary = summary,
         note = note,
         recognizedMeal = recognizedMeal,
@@ -79,7 +90,8 @@ data class DayFazitEntity(
     val text: String,
     val entryIds: List<Long>,
     val createdAt: Long,
-    val fingerprint: String
+    val fingerprint: String,
+    val tipp: String? = null
 ) {
     fun toDomain(): DayFazit = DayFazit(
         dayKey = dayKey,
@@ -87,7 +99,8 @@ data class DayFazitEntity(
         text = text,
         entryIds = entryIds,
         createdAt = createdAt,
-        fingerprint = fingerprint
+        fingerprint = fingerprint,
+        tipp = sanitizeTipp(tipp)
     )
 }
 
@@ -97,7 +110,8 @@ fun DayFazit.toEntity(): DayFazitEntity = DayFazitEntity(
     text = text,
     entryIds = entryIds,
     createdAt = createdAt,
-    fingerprint = fingerprint
+    fingerprint = fingerprint,
+    tipp = sanitizeTipp(tipp)
 )
 
 @Entity(tableName = "week_fazits")
@@ -109,7 +123,8 @@ data class WeekFazitEntity(
     val text: String,
     val entryIds: List<Long>,
     val createdAt: Long,
-    val fingerprint: String
+    val fingerprint: String,
+    val tipp: String? = null
 ) {
     fun toDomain(): DayFazit = DayFazit(
         dayKey = weekKey,
@@ -117,7 +132,8 @@ data class WeekFazitEntity(
         text = text,
         entryIds = entryIds,
         createdAt = createdAt,
-        fingerprint = fingerprint
+        fingerprint = fingerprint,
+        tipp = sanitizeTipp(tipp)
     )
 }
 
@@ -127,7 +143,8 @@ fun DayFazit.toWeekEntity(): WeekFazitEntity = WeekFazitEntity(
     text = text,
     entryIds = entryIds,
     createdAt = createdAt,
-    fingerprint = fingerprint
+    fingerprint = fingerprint,
+    tipp = sanitizeTipp(tipp)
 )
 
 // ----------------------------------------------------------------- Type Converter
@@ -139,7 +156,7 @@ class RoomConverters {
 
     @TypeConverter
     fun toGoalResultList(value: String): List<GoalResult> =
-        runCatching { AppJson.decodeFromString<List<GoalResult>>(value) }.getOrDefault(emptyList())
+        runCatching { sanitizeGoalResults(AppJson.decodeFromString<List<GoalResult>>(value)) }.getOrDefault(emptyList())
 
     @TypeConverter
     fun fromLongList(value: List<Long>): String =
@@ -188,6 +205,9 @@ interface HistoryDao {
 
     @Query("UPDATE history_entries SET erkannt = :recognizedMeal WHERE id = :id")
     suspend fun updateRecognizedMeal(id: Long, recognizedMeal: String)
+
+    @Query("UPDATE history_entries SET photoFile = '' WHERE id = :id")
+    suspend fun clearPhoto(id: Long)
 
     @Query("UPDATE history_entries SET goalResults = :goalResults, summary = :summary WHERE id = :id")
     suspend fun updateEvaluation(id: Long, goalResults: List<GoalResult>, summary: String)
@@ -245,7 +265,7 @@ interface WeekFazitDao {
 
 @Database(
     entities = [HistoryEntryEntity::class, DayFazitEntity::class, WeekFazitEntity::class],
-    version = 3,
+    version = 4,
     exportSchema = true
 )
 @TypeConverters(RoomConverters::class)
@@ -272,6 +292,13 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE day_fazits ADD COLUMN tipp TEXT")
+                db.execSQL("ALTER TABLE week_fazits ADD COLUMN tipp TEXT")
+            }
+        }
+
         fun getInstance(context: Context): AppDatabase {
             return INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(
@@ -279,7 +306,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "besseresser.db"
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                     .build()
                     .also { INSTANCE = it }
             }

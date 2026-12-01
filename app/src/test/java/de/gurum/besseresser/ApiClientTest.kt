@@ -27,6 +27,13 @@ import de.gurum.besseresser.data.PromptBundle
 import de.gurum.besseresser.data.SplitGoalsRequest
 import de.gurum.besseresser.model.TrafficLight
 import de.gurum.besseresser.model.WeightedGoal
+import kotlinx.coroutines.runBlocking
+import okhttp3.Interceptor
+import okhttp3.OkHttpClient
+import okhttp3.Protocol
+import okhttp3.Request
+import okhttp3.Response
+import okhttp3.ResponseBody.Companion.toResponseBody
 
 class ApiClientTest {
 
@@ -444,5 +451,62 @@ class ApiClientTest {
         assertTrue(res3.isFailure)
         assertEquals("Second attempt failed", res3.exceptionOrNull()?.message)
         assertEquals(2, calls3)
+    }
+
+    @Test
+    fun testPostChatIncludesAppIdentificationHeaders() = runBlocking {
+        var interceptedRequest: Request? = null
+        val interceptor = Interceptor { chain ->
+            interceptedRequest = chain.request()
+            Response.Builder()
+                .request(chain.request())
+                .protocol(Protocol.HTTP_1_1)
+                .code(200)
+                .message("OK")
+                .body("""{"choices":[{"message":{"content":"Hi"}}]}""".toResponseBody(null))
+                .build()
+        }
+        val customClient = OkHttpClient.Builder()
+            .addInterceptor(interceptor)
+            .build()
+
+        val resp = OpenAiChatClient.postChat(
+            url = "https://api.openai.com/v1/chat/completions",
+            apiKey = "test-key",
+            body = buildJsonObject { put("model", "gpt-4o") },
+            client = customClient
+        )
+
+        assertNotNull(interceptedRequest)
+        assertEquals("Besseresser", interceptedRequest!!.header("X-Title"))
+        assertEquals("https://github.com/gurum/Besseresser-App", interceptedRequest!!.header("HTTP-Referer"))
+        assertEquals("Besseresser", interceptedRequest!!.header("User-Agent"))
+    }
+
+    @Test
+    fun testFetchModelsIncludesAppIdentificationHeaders() = runBlocking {
+        var interceptedRequest: Request? = null
+        val interceptor = Interceptor { chain ->
+            interceptedRequest = chain.request()
+            Response.Builder()
+                .request(chain.request())
+                .protocol(Protocol.HTTP_1_1)
+                .code(200)
+                .message("OK")
+                .body("""{"data":[{"id":"gpt-4o"}]}""".toResponseBody(null))
+                .build()
+        }
+        val customClient = OkHttpClient.Builder()
+            .addInterceptor(interceptor)
+            .build()
+
+        val apiClient = ApiClient(httpClient = customClient)
+        val res = apiClient.fetchModels("https://api.openai.com/v1", "test-key")
+        assertTrue(res.isSuccess)
+
+        assertNotNull(interceptedRequest)
+        assertEquals("Besseresser", interceptedRequest!!.header("X-Title"))
+        assertEquals("https://github.com/gurum/Besseresser-App", interceptedRequest!!.header("HTTP-Referer"))
+        assertEquals("Besseresser", interceptedRequest!!.header("User-Agent"))
     }
 }

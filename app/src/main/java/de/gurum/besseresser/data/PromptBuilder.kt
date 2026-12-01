@@ -56,8 +56,8 @@ object PromptBuilder {
         appendLine(prompts.promptRules)
         if (prompts.promptHonesty.isNotBlank()) appendLine(prompts.promptHonesty)
         appendLine("")
-        // JSON-Schlüssel (ampel/text) fest verdrahtet, Sprache via promptLanguage
-        appendLine("""{"ampel":"gruen|gelb|rot","text":"<2-3 sentences: day summary in the app language, directly to the point>"}""")
+        // JSON-Schlüssel (ampel/text/tipp) fest verdrahtet, Sprache via promptLanguage
+        appendLine("""{"ampel":"gruen|gelb|rot","text":"<2-3 sentences: summary in the app language, directly to the point>","tipp":"<1-2 concrete, actionable sentences with improvement suggestions on what to optimize next, or null/empty if already optimal>"}""")
         appendLine(prompts.promptLanguage)
     }
 

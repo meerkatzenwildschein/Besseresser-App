@@ -432,6 +432,19 @@ class DataSerializationTest {
         assertEquals(settings, decoded)
         assertEquals(1, decoded.goals[0].weight)
         assertEquals(5, decoded.goals[1].weight)
+        assertTrue(decoded.retentionPhotosOnly)
+    }
+
+    @Test
+    fun testSettingsRetentionPhotosOnlySerializationAndDefaults() {
+        val jsonWithoutPhotosOnly = """{"baseUrl":"https://api.test","apiKey":"k","model":"m","goals":[],"goalsWereSplit":false,"retentionWeeks":8}"""
+        val decoded = AppJson.decodeFromString<Settings>(jsonWithoutPhotosOnly)
+        assertTrue(decoded.retentionPhotosOnly)
+
+        val settingsWithFalse = decoded.copy(retentionPhotosOnly = false)
+        val encoded = AppJson.encodeToString(settingsWithFalse)
+        val decodedFalse = AppJson.decodeFromString<Settings>(encoded)
+        assertFalse(decodedFalse.retentionPhotosOnly)
     }
 
     @Test
@@ -544,10 +557,14 @@ class DataSerializationTest {
             apiKey = "new-imported-key",
             model = "google/gemini-2.5-flash",
             goals = listOf("Neues Ziel 1", "Neues Ziel 2").toWeightedGoals(),
-            goalsWereSplit = true
+            goalsWereSplit = true,
+            retentionWeeks = 12,
+            retentionPhotosOnly = false
         )
         val mergedSettings = BackupLogic.mergeSettings(existingSettings, importedSettings)
         assertEquals(importedSettings, mergedSettings)
+        assertEquals(12, mergedSettings.retentionWeeks)
+        assertFalse(mergedSettings.retentionPhotosOnly)
 
         val existingProfile = Profile(birthDate = "1980-01-01", weightKg = 90.0, heightCm = 175, notes = "Alt", gender = Gender.FEMALE)
         val importedProfile = Profile(birthDate = "1990-05-20", weightKg = 74.0, heightCm = 180, notes = "Neu", gender = Gender.MALE)

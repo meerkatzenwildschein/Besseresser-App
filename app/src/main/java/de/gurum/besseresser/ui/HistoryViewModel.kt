@@ -42,6 +42,8 @@ import de.gurum.besseresser.data.ProfileRepository
 import de.gurum.besseresser.data.PromptRepository
 import de.gurum.besseresser.model.Settings
 import de.gurum.besseresser.data.SettingsRepository
+import de.gurum.besseresser.model.WeightedGoal
+import de.gurum.besseresser.model.withSortedGoalResults
 import de.gurum.besseresser.ui.latestDueWeekKey
 import de.gurum.besseresser.model.weekKeyOf
 
@@ -130,18 +132,20 @@ class HistoryViewModel(
             combine(
                 repo.getAllFlow(),
                 repo.getDayFazitsFlow(),
-                repo.getWeekFazitsFlow()
-            ) { entries, dayFazits, rawWeekFazits ->
-                val validWeekMap = validateAllWeekFazits(entries, rawWeekFazits)
-                val targetWk = latestDueWeekKey(entries) ?: weekKeyOf(System.currentTimeMillis())
-                val wkEntries = entries.filter { weekKeyOf(it.dateMillis) == targetWk }
+                repo.getWeekFazitsFlow(),
+                settingsRepository.settings
+            ) { entries, dayFazits, rawWeekFazits, settings ->
+                val sortedEntries = entries.map { it.withSortedGoalResults(settings.goals) }
+                val validWeekMap = validateAllWeekFazits(sortedEntries, rawWeekFazits)
+                val targetWk = latestDueWeekKey(sortedEntries) ?: weekKeyOf(System.currentTimeMillis())
+                val wkEntries = sortedEntries.filter { weekKeyOf(it.dateMillis) == targetWk }
                 val validWf: DayFazit? = validWeekMap[targetWk] ?: validateWeekFazit(
                     targetWk,
                     repo.loadWeekFazit(targetWk),
                     wkEntries
                 )
                 val mergedWeekMap = if (validWf != null) validWeekMap + (targetWk to validWf) else validWeekMap
-                HistoryDataUpdate(entries, dayFazits, validWf, mergedWeekMap)
+                HistoryDataUpdate(sortedEntries, dayFazits, validWf, mergedWeekMap, settings.goals)
             }.collect { data ->
                 val nowDate = LocalDate.now()
                 val nowHour = LocalTime.now().hour
@@ -150,6 +154,7 @@ class HistoryViewModel(
                     current.copy(
                         entries = data.entries,
                         uiItems = items,
+                        configuredGoals = data.configuredGoals,
                         fazitMap = data.dayFazits,
                         weekFazit = data.weekFazit,
                         weekFazitMap = data.weekFazitMap
@@ -164,7 +169,8 @@ class HistoryViewModel(
         val entries: List<HistoryEntry>,
         val dayFazits: Map<String, DayFazit>,
         val weekFazit: DayFazit?,
-        val weekFazitMap: Map<String, DayFazit>
+        val weekFazitMap: Map<String, DayFazit>,
+        val configuredGoals: List<WeightedGoal> = emptyList()
     )
 
     private suspend fun validateAllWeekFazits(
@@ -371,9 +377,10 @@ class HistoryViewModel(
                 }
             }
             result.onSuccess { ev ->
-                settingsRepository.pushRecentNote(note, ev)
+                val sortedEv = ev.withSortedGoalResults(settings.goals)
+                settingsRepository.pushRecentNote(note, sortedEv)
                 _uiState.update { it.copy(showAddBusyCard = false) }
-                saveBackdatedEntry(ev, photoUri, onPick)
+                saveBackdatedEntry(sortedEv, photoUri, onPick)
             }.onFailure { e ->
                 _uiState.update { it.copy(showAddBusyCard = false, addError = ErrorMapper.toUserMessage(e)) }
                 saveBackdatedEntry(Evaluation(), photoUri, onPick)
@@ -388,7 +395,8 @@ class HistoryViewModel(
     ): Boolean {
         val note = _uiState.value.addNote.trim()
         val cachedEv = settingsRepository.findCachedEvaluation(note, settings.toGoalTextList()) ?: return false
-        saveBackdatedEntry(cachedEv, photoUriIn, onPick)
+        val sortedEv = cachedEv.withSortedGoalResults(settings.goals)
+        saveBackdatedEntry(sortedEv, photoUriIn, onPick)
         return true
     }
 

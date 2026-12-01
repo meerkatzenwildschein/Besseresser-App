@@ -80,7 +80,8 @@ data class SplitGoalsRequest(
 /** Ergebnis eines Tages- oder Wochenfazits von der KI. */
 data class DayFazitResult(
     val rating: TrafficLight,
-    val text: String
+    val text: String,
+    val tipp: String? = null
 )
 
 /** Spezifische Ausnahme für API-Fehler inkl. optionalem Debug-Report für die UI. */
@@ -299,8 +300,17 @@ class ApiClient(
             val obj = chatClient.tolerantJson(rawContent)
             val rating = TrafficLight.fromString(LlmResponseParser.pickString(obj, listOf("ampel", "rating", "status", "farbe")))
             val fazitText = LlmResponseParser.pickString(obj, listOf("text", "fazit", "summary"))
+            val fazitTipp = LlmResponseParser.pickString(
+                obj,
+                listOf(
+                    "tipp", "tipps", "tip", "tips", "hinweis", "hinweise",
+                    "optimierung", "optimierungen", "suggestion", "suggestions",
+                    "advice", "verbesserung", "verbesserungen", "vorschlag", "vorschlaege",
+                    "verbesserungsvorschlag", "verbesserungsvorschlaege", "action", "empfehlung", "empfehlungen"
+                )
+            ).takeIf { it.isNotBlank() }
             check(fazitText.isNotBlank()) { "KI-Antwort ohne Fazit-Text (Roh: ${rawContent.take(200)})" }
-            DayFazitResult(rating, fazitText.trim())
+            DayFazitResult(rating, fazitText.trim(), fazitTipp?.trim())
         }
     }
 
@@ -437,6 +447,9 @@ class ApiClient(
                 .url(requestUrl)
                 .get()
                 .header("Authorization", "Bearer ${apiKey.trim()}")
+                .header("HTTP-Referer", OpenAiChatClient.APP_REFERER)
+                .header("X-Title", OpenAiChatClient.APP_TITLE)
+                .header("User-Agent", OpenAiChatClient.APP_TITLE)
                 .build()
 
             httpClient.newCall(request).execute().use { response ->

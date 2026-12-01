@@ -36,7 +36,8 @@ Der Name ist sprachneutral (Markenwort), `app_name` in beiden Locale-Dateien ist
   - **API-URL:** Basis-URL einer OpenAI-kompatiblen Schnittstelle (z. B. `https://api.openai.com/v1`).
   - **API-Key:** AES-256-GCM-verschlüsselt via Android-Keystore (`KeyVault.kt`), im SharedPreference-Storage liegt nur das Chiffrat.
   - **Modell:** Name des Vision-fähigen Modells (z. B. `gpt-4o-mini`).
-  - **Historien-Begrenzung (`retentionWeeks`):** Einträge (inkl. Fotos und Tages-/Wochenfazits) werden nach so vielen vollen Wochen automatisch gelöscht (Default: `8`, `0` = nie löschen). Bereinigung läuft einmalig beim App-Start im Hintergrund via `AppStateViewModel` → `HistoryRepository.purgeOlderThanWeeks(weeks)`.
+  - **App-Identifikation (OpenRouter):** Sendet bei allen Anfragen (`/chat/completions` und `/models`) die Header `X-Title: Besseresser`, `HTTP-Referer: https://github.com/gurum/Besseresser-App` und `User-Agent: Besseresser`.
+  - **Historien-Begrenzung (`retentionWeeks`, `retentionPhotosOnly`):** Nach so vielen vollen Wochen wird automatisch bereinigt (Default: `8`, `0` = nie löschen). Ist die Checkbox `retentionPhotosOnly` aktiv (Default: `true`), werden nur die speicherintensiven Fotos gelöscht und Mahlzeiteneinträge bleiben ohne Foto im Verlauf erhalten. Ist sie inaktiv, werden Einträge und Fotos komplett gelöscht. Bereinigung läuft beim App-Start im Hintergrund sowie beim Speichern geänderter Einstellungen via `AppStateViewModel` → `HistoryRepository.purgeOlderThanWeeks(weeks, photosOnly)`.
 - **Anbieter-Auswahl & Modell-Liste:**
   - Dialog zur schnellen Auswahl bekannter Provider (`PROVIDERS`).
   - `ModelListScreen`: Ruft `{baseUrl}/models` ab und filtert primär nach Vision-fähigen Modellen (inkl. Debug-Report bei Fehlern).
@@ -116,7 +117,7 @@ Das Projekt nutzt `kotlinx.serialization` mit einer zentralen `AppJson`-Instanz 
 | `Gender` | Enum (`MALE`, `FEMALE`, `DIVERSE`, `NONE`) | `GenderSerializer` mit String-Fallback |
 | `GoalResult` | Ziel-Bewertung | Serialisiert mit `@SerialName("ziel")`, `@SerialName("ampel")`, `@SerialName("begruendung")`, optional `@SerialName("tipp")` |
 | `Evaluation` | Gesamtbewertung einer Mahlzeit | Liste von `GoalResult`, `summary`, `erkannt` |
-| `Settings` | Setup-Einstellungen | URL, verschlüsselter Key, Modell, Ziele-Liste, `goalsWereSplit`, `retentionWeeks` |
+| `Settings` | Setup-Einstellungen | URL, verschlüsselter Key, Modell, Ziele-Liste, `goalsWereSplit`, `retentionWeeks`, `retentionPhotosOnly` |
 | `Profile` | Nutzerdaten | `birthDate` (ISO), `weightKg`, `heightCm`, `notes`, `gender`, dynamisches `ageYears` |
 | `HistoryEntry` | Gespeicherte Mahlzeit | ID, Datum, Foto-Pfad, Zielergebnisse, Notiz, Score-Berechnung (0..100) |
 | `DayFazit` | Tagesbewertung | Ampel, Fazit-Text, Entry-IDs und `fingerprint` |
@@ -335,9 +336,9 @@ Die App verwendet durchgängig **englische Bezeichner im Code** und **deutsche b
 | **Favorit (Notiz)** | `starred` | Dauerhaft gespeicherte Notiz mit Sternchen (`RecentNote.starred`) |
 | **Score** | `score` | Zahlenwert 0–100, berechnet aus den Ampelfarben aller Ziele einer Mahlzeit |
 | **Profil** | `Profile` | Optionale Nutzerdaten: Alter, Gewicht, Größe, Geschlecht, Freitext-Anmerkungen |
-| **Einstellungen / Setup** | `Settings` | API-URL, API-Key, Modell, Ziele, `retentionWeeks` |
+| **Einstellungen / Setup** | `Settings` | API-URL, API-Key, Modell, Ziele, `retentionWeeks`, `retentionPhotosOnly` |
 | **Ziele** | `goals` | Liste der Ernährungsziele des Nutzers (in `Settings.goals`) |
-| **Historien-Begrenzung** | `retentionWeeks` | Maximales Alter von Einträgen in Wochen; `0` = unbegrenzt |
+| **Historien-Begrenzung** | `retentionWeeks`, `retentionPhotosOnly` | Vorhaltezeit in Wochen (`0` = unbegrenzt) sowie Option, nur Fotos zu löschen |
 | **Datensicherung** | Backup | JSON-Export/Import aller App-Daten inkl. Fotos (Base64) |
 | **API-Schlüssel** | `apiKey` | AES-256-GCM-verschlüsselt im Android-Keystore (`KeyVault`) |
 | **Modell** | `model` | Name des KI-Modells (Vision-fähig), z. B. `gpt-4o-mini` |

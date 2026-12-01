@@ -4,6 +4,7 @@ import android.net.Uri
 import androidx.compose.runtime.Immutable
 import de.gurum.besseresser.model.DayFazit
 import de.gurum.besseresser.model.HistoryEntry
+import de.gurum.besseresser.model.WeightedGoal
 import java.io.File
 import java.time.LocalDate
 import java.time.LocalTime
@@ -14,6 +15,7 @@ const val UNDO_DELETE_DELAY_MS = 5000L
 data class HistoryUiState(
     val entries: List<HistoryEntry> = emptyList(),
     val uiItems: List<HistoryUiItem> = emptyList(),
+    val configuredGoals: List<WeightedGoal> = emptyList(),
     val pendingDeleteIds: Set<Long> = emptySet(),
     val fazitMap: Map<String, DayFazit> = emptyMap(),
     val loadingFazits: Set<String> = emptySet(),

@@ -4,6 +4,7 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,6 +33,8 @@ import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -51,6 +54,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -159,7 +163,17 @@ fun SetupScreen(
 
     val doSave: (List<WeightedGoal>, Boolean) -> Unit = { liste, wasSplit ->
         val finalGoals = liste.ifEmpty { defaultGoals.toWeightedGoals() }
-        onDone(Settings(uiState.url.trim(), uiState.key.trim(), uiState.model.trim(), finalGoals, wasSplit, uiState.retentionWeeks.trim().toIntOrNull() ?: Settings.DEFAULT_RETENTION_WEEKS))
+        onDone(
+            Settings(
+                baseUrl = uiState.url.trim(),
+                apiKey = uiState.key.trim(),
+                model = uiState.model.trim(),
+                goals = finalGoals,
+                goalsWereSplit = wasSplit,
+                retentionWeeks = uiState.retentionWeeks.trim().toIntOrNull() ?: Settings.DEFAULT_RETENTION_WEEKS,
+                retentionPhotosOnly = uiState.retentionPhotosOnly
+            )
+        )
     }
 
     val save: () -> Unit = {
@@ -230,7 +244,9 @@ fun SetupScreen(
 
                 SetupRetentionSection(
                     retentionWeeks = uiState.retentionWeeks,
-                    onRetentionWeeksChange = { viewModel.setRetentionWeeks(it) }
+                    retentionPhotosOnly = uiState.retentionPhotosOnly,
+                    onRetentionWeeksChange = { viewModel.setRetentionWeeks(it) },
+                    onRetentionPhotosOnlyChange = { viewModel.setRetentionPhotosOnly(it) }
                 )
 
                 Spacer(Modifier.height(8.dp))
@@ -687,7 +703,9 @@ private fun GoalWeightSelector(
 @Composable
 private fun SetupRetentionSection(
     retentionWeeks: String,
-    onRetentionWeeksChange: (String) -> Unit
+    retentionPhotosOnly: Boolean,
+    onRetentionWeeksChange: (String) -> Unit,
+    onRetentionPhotosOnlyChange: (Boolean) -> Unit
 ) {
     SectionCard(title = stringResource(R.string.setup_section_retention)) {
         LabelledField(stringResource(R.string.setup_retention_label), required = false) {
@@ -701,8 +719,36 @@ private fun SetupRetentionSection(
                 modifier = Modifier.fillMaxWidth()
             )
         }
+        Spacer(Modifier.height(8.dp))
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(8.dp))
+                .clickable { onRetentionPhotosOnlyChange(!retentionPhotosOnly) }
+                .padding(vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Checkbox(
+                checked = retentionPhotosOnly,
+                onCheckedChange = onRetentionPhotosOnlyChange,
+                colors = CheckboxDefaults.colors(
+                    checkedColor = MaterialTheme.colorScheme.primary
+                )
+            )
+            Spacer(Modifier.width(8.dp))
+            Text(
+                text = stringResource(R.string.setup_retention_photos_only_label),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+        }
+        Spacer(Modifier.height(4.dp))
         Text(
-            stringResource(R.string.setup_retention_hint),
+            if (retentionPhotosOnly) {
+                stringResource(R.string.setup_retention_photos_only_hint)
+            } else {
+                stringResource(R.string.setup_retention_hint)
+            },
             fontSize = 12.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )

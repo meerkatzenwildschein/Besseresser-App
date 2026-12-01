@@ -49,6 +49,8 @@ import de.gurum.besseresser.R
 import de.gurum.besseresser.model.DayFazit
 import de.gurum.besseresser.model.HistoryEntry
 import de.gurum.besseresser.model.TrafficLight
+import de.gurum.besseresser.model.WeightedGoal
+import de.gurum.besseresser.model.sortedByGoals
 
 const val DATE_FORMAT_PATTERN = "dd.MM.yyyy"
 const val TIME_FORMAT_PATTERN = "HH:mm"
@@ -176,8 +178,18 @@ fun DayGroupHeader(
 /**
  * Vorschautext für Ziele in der Mahlzeitenliste.
  */
-fun zielePreview(entry: HistoryEntry, emptyText: String, moreText: String): String {
-    val list = entry.goalResults.map { it.goal }
+fun zielePreview(
+    entry: HistoryEntry,
+    emptyText: String,
+    moreText: String,
+    configuredGoals: List<WeightedGoal>? = null
+): String {
+    val effectiveResults = if (!configuredGoals.isNullOrEmpty()) {
+        entry.goalResults.sortedByGoals(configuredGoals)
+    } else {
+        entry.goalResults
+    }
+    val list = effectiveResults.map { it.goal }
     return when {
         list.isEmpty() -> emptyText
         list.size <= 2 -> list.joinToString(", ")

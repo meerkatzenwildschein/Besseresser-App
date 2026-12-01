@@ -57,15 +57,24 @@ class AppStateViewModel(
         viewModelScope.launch(dispatchers.io) {
             runCatching {
                 historyRepository.migrateLegacyIfNeeded()
-                val weeks = settingsRepository.currentSettings().retentionWeeks
-                if (weeks > 0) historyRepository.purgeOlderThanWeeks(weeks)
+                val settings = settingsRepository.currentSettings()
+                val weeks = settings.retentionWeeks
+                if (weeks > 0) historyRepository.purgeOlderThanWeeks(weeks, settings.retentionPhotosOnly)
                 historyRepository.purgeOrphanedPhotos()
             }
         }
     }
 
     fun saveSettings(settings: Settings) {
-        viewModelScope.launch { settingsRepository.save(settings) }
+        viewModelScope.launch {
+            settingsRepository.save(settings)
+            runCatching {
+                if (settings.retentionWeeks > 0) {
+                    historyRepository.purgeOlderThanWeeks(settings.retentionWeeks, settings.retentionPhotosOnly)
+                    historyRepository.purgeOrphanedPhotos()
+                }
+            }
+        }
     }
 
     fun setThemeMode(mode: AppThemeMode) {

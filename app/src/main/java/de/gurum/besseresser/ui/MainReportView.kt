@@ -165,6 +165,12 @@ internal fun MainReportView(
             val res = results?.firstOrNull { it.goal.equals(goal.text, ignoreCase = true) }
             GoalRow(goal.text, res)
         }
+        val extraResults = results?.filter { res ->
+            settings.goals.none { it.text.equals(res.goal, ignoreCase = true) }
+        }.orEmpty()
+        extraResults.forEach { res ->
+            GoalRow(res.goal, res)
+        }
 
         if (reportShown && !savedToHistory) {
             Spacer(Modifier.height(2.dp))

@@ -18,6 +18,8 @@
         <item quantity="other">%1$d weitere Details</item>
     </plurals>
     <string name="details_toggle_less">Details einklappen</string>
+    <string name="tipp_toggle_more">Tipp anzeigen</string>
+    <string name="tipp_toggle_less">Tipp einklappen</string>
     <string name="ampel_green">Grün</string>
     <string name="ampel_yellow">Gelb</string>
     <string name="ampel_red">Rot</string>
@@ -58,6 +60,8 @@
     <string name="setup_section_retention">Verlauf begrenzen</string>
     <string name="setup_retention_label">Essen vorhalten für (Wochen)</string>
     <string name="setup_retention_hint">Ältere Einträge (inkl. Fotos und Tages-/Wochenfazits) werden beim App-Start automatisch gelöscht. 0 = nie löschen.</string>
+    <string name="setup_retention_photos_only_label">Nur Bilder löschen</string>
+    <string name="setup_retention_photos_only_hint">Löscht nach der Vorhaltezeit nur die speicherintensiven Fotos. Die Einträge und Bewertungen bleiben im Verlauf erhalten (ohne Foto). 0 = nie löschen.</string>
     <string name="profile_section_body">Körperdaten</string>
     <string name="profile_section_notes">Gesundheit &amp; Ernährung</string>
     <string name="history_empty_sub">Deine bewerteten Mahlzeiten, Tages- und Wochenfazits erscheinen übersichtlich an dieser Stelle.</string>
@@ -198,7 +202,7 @@
     <string name="dayfazit_line_note">Anmerkung: %1$s</string>
     <string name="prompt_dayfazit_intro">Hier sind alle Mahlzeiten eines Tages (Format: Uhrzeit · erkanntes Essen mit geschätzter Menge · Nutzer-Anmerkung). Bewerte den Tag als GANZES im Hinblick auf folgende Ziele:</string>
     <string name="prompt_weekfazit_intro">Hier sind alle Mahlzeiten einer WOCHE (Kalenderwoche %1$d, Format: Datum · erkanntes Essen mit geschätzter Menge · Nutzer-Anmerkung), chronologisch von Montag bis Sonntag. Bewerte die Woche als GANZES im Hinblick auf folgende Ziele:</string>
-    <string name="prompt_dayfazit_rules">Wichte kleine Genuss-Snacks in ihrem Kontext: Ein einzelnes Bonbon soll einen sonst vollwertigen Tag nicht überdurchschnittlich verschlechtern. Die Ampel und das Gesamtfazit richten sich nach der Gesamtbilanz über alle Mahlzeiten. Ziele mit hoher Priorität ([Priorität 4/5] oder [Priorität 5/5]) prägen das Gesamtfazit maßgeblich, während Ziele mit niedriger Priorität ([Priorität 1/5] oder [Priorität 2/5]) toleranter bewertet werden.</string>
+    <string name="prompt_dayfazit_rules">Wichte kleine Genuss-Snacks in ihrem Kontext: Ein einzelnes Bonbon soll einen sonst vollwertigen Tag nicht überdurchschnittlich verschlechtern. Die Ampel und das Gesamtfazit richten sich nach der Gesamtbilanz über alle Mahlzeiten. Ziele mit hoher Priorität ([Priorität 4/5] oder [Priorität 5/5]) prägen das Gesamtfazit maßgeblich, während Ziele mit niedriger Priorität ([Priorität 1/5] oder [Priorität 2/5]) toleranter bewertet werden. Gib im Feld „tipp" 1–2 konkrete, umsetzbare Verbesserungsvorschläge für den nächsten Tag bzw. die nächste Woche an (z. B. Speisen tauschen, Portionen optimieren, Essenspausen), oder null/leer falls bereits optimal.</string>
     <string name="prompt_dayfazit_language">Antworte in deutscher Sprache.</string>
     <string name="score_tooltip_ok">Ampelschnitt der bewerteten Ziele: 🟢 100 · 🟡 50 · 🔴 0</string>
     <string name="score_tooltip_unknown">Kein Ampelschnitt: keine Bewertung erhalten</string>

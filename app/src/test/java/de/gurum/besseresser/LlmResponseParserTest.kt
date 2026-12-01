@@ -92,6 +92,28 @@ class LlmResponseParserTest {
     }
 
     @Test
+    fun testParseEvaluationTippWithNullOrNoneIsIgnored() {
+        val json = """
+            {
+               "bewertung": [
+                  {"ziel": "Ziel 1", "ampel": "gelb", "begruendung": "Grund 1", "tipp": null},
+                  {"ziel": "Ziel 2", "ampel": "rot", "begruendung": "Grund 2", "tipp": "null"},
+                  {"ziel": "Ziel 3", "ampel": "gelb", "begruendung": "Grund 3", "tipp": "none"},
+                  {"ziel": "Ziel 4", "ampel": "rot", "begruendung": "Grund 4", "tipp": "NULL"},
+                  {"ziel": "Ziel 5", "ampel": "gelb", "begruendung": "Grund 5", "tipp": "Mehr Wasser trinken"}
+               ]
+            }
+        """.trimIndent()
+
+        val eval = LlmResponseParser.parseEvaluation(json, listOf("Ziel 1", "Ziel 2", "Ziel 3", "Ziel 4", "Ziel 5"))
+        assertNull(eval.goalResults[0].tipp)
+        assertNull(eval.goalResults[1].tipp)
+        assertNull(eval.goalResults[2].tipp)
+        assertNull(eval.goalResults[3].tipp)
+        assertEquals("Mehr Wasser trinken", eval.goalResults[4].tipp)
+    }
+
+    @Test
     fun testParseModelsAndFilterVision() {
         val modelsJson = """
             {
